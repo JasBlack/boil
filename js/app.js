@@ -17,7 +17,7 @@ function say(text, { bad = false, loading = false } = {}) { T.querySelector('.ms
 export function toast(text, bad) { say(text, { bad }); clearTimeout(toastT); toastT = setTimeout(() => { toastT = 0; say(base, { loading: baseBusy }); }, bad ? 9000 : 4200); }
 const status = (text, loading = false) => { base = text || ''; baseBusy = loading && !!text; if (!toastT) say(base, { loading: baseBusy }); };
 const led = (id, on, kind = '') => { $(id).className = 'led' + (on ? kind && ' ' + kind : ' off'); };
-function busy(text, p, cancel) { const b = $('busy'); b.classList.remove('bad'); b.hidden = !text; led('ledRead', !!text, 'p'); if (!text) { working = null; return; } $('busy-text').textContent = text; $('busy-bar').style.width = `${Math.round(100 * (p || 0))}%`; $('busy-stop').textContent = 'cancel'; if (cancel) working = cancel; $('busy-stop').hidden = !working; }
+function busy(text, p, cancel) { const b = $('busy'); b.classList.remove('bad'); b.hidden = !text; led('ledRead', !!text, 'p'); if (!text) { working = null; if (S.clips.length) thumbsLater(); return; } $('busy-text').textContent = text; $('busy-bar').style.width = `${Math.round(100 * (p || 0))}%`; $('busy-stop').textContent = 'cancel'; if (cancel) working = cancel; $('busy-stop').hidden = !working; }
 $('busy-stop').onclick = () => { if ($('busy').classList.contains('bad')) busy(null); else working?.cancel(); };
 /** A problem stays on the stage until it is closed: the top bar is too short for a whole sentence. */
 const fail = (e) => { busy(null); if (e?.cancelled) return; console.error(e); $('busy').hidden = false; $('busy').classList.add('bad'); $('busy-text').textContent = e.message || String(e); $('busy-stop').hidden = false; $('busy-stop').textContent = 'close'; };
@@ -85,7 +85,7 @@ async function renderKept(t, i) { if (!styleOf() || S.sub === 'fill' || S.back =
 
 // ---- stage ----
 // Paused in live mode, the quick drawing shows at once and is replaced by the full one when that is ready.
-let want = 0, showing = false, wake = null;
+let want = 0, showing = false, wake = null, fresh = true;
 function refresh() { want++; wake?.(); if (!showing) loop(); }
 const changed = (at) => new Promise((r) => { if (at !== want) r(true); else wake = () => r(true); });
 async function loop() {
@@ -93,7 +93,7 @@ async function loop() {
   while (at !== want && !S.playing && !exporting) {
     at = want; if (!S.clips.length) break;
     try {
-      const m = moment(S.t);
+      const m = moment(S.t); if (fresh) { fresh = false; await render(painter, S.t, { styleId: 'none', plainCut: true }); } // the video frame itself, until the first drawing is there
       if (styleOf() && !analysed(m)) {
         if (S.live) { led('ledLive', true); await render(painter, S.t, { quick: true, ...liveSize() }); thumbsLater(); if (at !== want || await Promise.race([sleep(450).then(() => false), changed(at)])) continue; status('sharpening this drawing', true); } else busy('Reading the picture', .5);
         if (await Promise.race([analysis(m).then(() => false), changed(at)])) continue; if (S.playing || exporting) break;
@@ -143,7 +143,7 @@ $('btn-play').onclick = play;
 // ---- look thumbnails: every look drawn from the frame on the stage ----
 let thumbT = 0, thumbRun = 0; function thumbsLater() { clearTimeout(thumbT); thumbT = setTimeout(drawThumbs, 350); }
 let thumbKey = ''; const thumbBox = () => $('styles').offsetParent !== null;
-async function drawThumbs() { if (!S.clips.length || S.playing || working || exporting || S.bypass || !thumbBox()) return; const m = moment(S.t), full = m.at.shot.clip.an.has(m.key), key = [m.at.shot.clip.id, m.at.shot.clip.rev, m.key, S.pal, S.seed, S.v.shuffle].join(); if (key === thumbKey || !(full || (S.live && m.at.shot.clip.quick.has(m.key)))) return; const run = ++thumbRun, k = 360 / Math.max(W, H), w = Math.round(W * k), h = Math.round(H * k);
+async function drawThumbs() { if (!S.clips.length || S.playing || working || exporting || S.bypass || !thumbBox()) return; const m = moment(S.t), full = m.at.shot.clip.an.has(m.key), key = [m.at.shot.clip.id, m.at.shot.clip.rev, m.key, S.pal, S.seed, S.v.shuffle].join(); if (key === thumbKey || !(full || S.live)) return; const run = ++thumbRun; if (!full) try { await quickAnalysis(m); } catch { return; } const k = 360 / Math.max(W, H), w = Math.round(W * k), h = Math.round(H * k);
   for (const s of STYLES) { if (run !== thumbRun || S.playing || working || exporting) return; try { await render(thumbs, S.t, { w, h, styleId: s.id, plainCut: true, quick: !full || (!!s.style?.depth && S.live) }); const c = document.querySelector(`.preset[data-id="${s.id}"] canvas`); if (run !== thumbRun) return; const r = Math.max(180 / w, 180 / h); c.getContext('2d').drawImage(thumbs.canvas, (180 - w * r) / 2, (180 - h * r) * .3, w * r, h * r); } catch (e) { console.warn('thumbnail', s.id, e.message); } await sleep(0); } thumbKey = key; }
 
 // ---- clips ----
@@ -164,7 +164,7 @@ function clipsChanged(same) {
   $('bin').replaceChildren(...S.clips.map((c) => { const pic = el('span', { className: 'pic' }); pic.style.backgroundImage = `url(${c.thumb})`; const n = el('button', { className: 'qn' + (c === chosen ? ' on' : ''), title: `${c.name}: choose which part is used` }, pic, el('span', { className: 'nm', textContent: c.name }), el('output', { textContent: `${c.duration.toFixed(1)} s` })), x = el('button', { className: 'x', textContent: '\u00d7', title: `Remove ${c.name}` }); x.setAttribute('aria-label', x.title);
     x.onclick = () => { stop(); S.clips = S.clips.filter((q) => q !== c); clipsChanged(); }; n.onclick = () => { if (chosen === c) { chosen = null; $('trim').hidden = true; } else { chosen = c; trimRow(c); let a = 0; for (const s of S.seq.shots) { if (s.clip === c) break; a += s.out - s.in; } setTime(a); refresh(); } for (const q of document.querySelectorAll('.qn')) q.classList.toggle('on', q === n && chosen === c); }; return el('div', { className: 'qrow' }, n, x); }));
   if (S.clips.some((c) => !c.len && c.srcDuration > S.maxLen + .5)) toast(`Long clips use their first ${S.maxLen} seconds. Press a clip to choose another part.`);
-  setTime(Math.min(S.t, S.seq.duration)); match.update(); thumbKey = ''; refresh();
+  setTime(Math.min(S.t, S.seq.duration)); match.update(); thumbKey = ''; fresh = !same; refresh();
 }
 // Which part of a clip is used. Shown under the clips when one is pressed.
 function trimRow(c) { const h = $('trim'); h.hidden = false; h.replaceChildren(el('span', { className: 'eyebrow', textContent: 'part of the clip' })); let from = c.from || 0, len = c.len || Math.min(S.maxLen, c.srcDuration), t; const apply = () => { clearTimeout(t); t = setTimeout(async () => { stop(); c.from = Math.min(from, Math.max(0, c.srcDuration - .5)); c.len = Math.min(len, c.srcDuration - c.from); const cancel = new Cancel(); try { await loadClip(c, cancel); busy(null); } catch (e) { fail(e); } clipsChanged(); }, 700); }; slider(h, { id: 'from', name: 'start', min: 0, max: Math.max(.1, c.srcDuration - .5).toFixed(1), step: .1, value: 0, unit: ' s' }, () => from, (v) => { from = v; apply(); }); slider(h, { id: 'len', name: 'length', min: .5, max: Math.min(30, Math.max(.6, c.srcDuration)).toFixed(1), step: .1, value: Math.min(S.maxLen, c.srcDuration), unit: ' s' }, () => len.toFixed(1), (v) => { len = v; apply(); }); }
