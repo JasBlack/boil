@@ -80,3 +80,6 @@ footer.keys{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
 @media(max-width:850px){.preset strong{overflow:hidden;text-overflow:ellipsis}}
 #result-note{display:block;margin:0 0 12px;font-size:9px}
 #match-list .none{margin:0;padding:0 4px;font-size:9px;line-height:1.6;color:var(--muted)}
+
+/* a clip of another shape than the picture */
+#cropped{margin-top:12px}#cropped .hint{display:block;margin:0 0 8px}

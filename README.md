@@ -37,7 +37,7 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 
 | Console tab | What is in it |
 |---|---|
-| draw | drawings a second (12 is the classic look, 8 is choppier), wobble, outlines, mark size, reshape |
+| draw | drawings a second (12 is the classic look, 8 is choppier), detail, wobble, outlines, mark size, reshape |
 | colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes |
 | cut out | fill the person with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
@@ -45,6 +45,8 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 **render video** makes an MP4 in the shape you choose, with the sound of the clips where the browser can write it. **save picture** keeps one drawing as a PNG.
 
 Keys: space play, left and right step, L live or full, B bypass, C new or video colours, D deal colours, P picture, R render, F full screen.
+
+The picture takes the shape of the first clip. Clips of another shape are cropped to fill it; **use its shape** in the source panel turns that round.
 
 ## How it works
 
