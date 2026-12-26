@@ -2,6 +2,7 @@
    Two halves that run side by side:
    PeopleNet : the small people network (hair, face, skin, clothes), fed a smaller picture than it was made for. Too slow for every frame without a graphics card.
    LiveSeg   : plain JavaScript, every frame. Follows the motion since the last network answer, snaps the parts to the picture, sorts the background into colour regions. */
+import { settleLegs } from './legs.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // ---------- the network
@@ -84,7 +85,7 @@ export class LiveSeg {
   }
 
   // ---------- step 3: from people map and colours to regions
-  finish(rgba) { const T = [performance.now()], tick = () => T.push(performance.now()); this.parts(); tick(); this.colours(); tick(); this.split(); this.tidy(); this.place(); tick(); const labels = this.enlarge(rgba); tick(); const regions = this.list(rgba, labels); this.cold = false; tick(); this.times = { track: this.tTrack, parts: T[1] - T[0], colours: T[2] - T[1], tidy: T[3] - T[2], enlarge: T[4] - T[3], list: T[5] - T[4] }; return { labels, regions }; }
+  finish(rgba) { const T = [performance.now()], tick = () => T.push(performance.now()); this.parts(); tick(); this.colours(); tick(); this.split(); this.tidy(); this.place(); tick(); const labels = this.enlarge(rgba); tick(); const regions = this.list(rgba, labels); settleLegs(labels, regions, rgba, 4, this.w, this.h, (kind, person) => person * 8 + (kind === 'leg' ? 6 : 5)); this.cold = false; tick(); this.times = { track: this.tTrack, parts: T[1] - T[0], colours: T[2] - T[1], tidy: T[3] - T[2], enlarge: T[4] - T[3], list: T[5] - T[4] }; return { labels, regions }; }
   // which part of a person each cell is; near a border the answer is averaged over neighbours of the same colour, so that it follows the picture
   parts() { const { gw, gh, N, P, Q, cls, mx, my } = this; if (!P) { cls.fill(0); return; } const at = this.q, v = new Float32Array(6), off = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-2, -1], [-1, 2], [1, -2], [3, 0], [-3, 0], [0, 3], [0, -3], [3, 3], [-3, -3], [3, -3], [-3, 3]]; for (let i = 0; i < N; i++) at[i] = (my[i] * gw + mx[i]) * 6;
     for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) { const a = at[i]; let m = 0, b = 0; for (let c = 0; c < 6; c++) if (P[a + c] > m) { m = P[a + c]; b = c; } if (m < 215 || (!b && m < 247 && this.crown(x, y))) { const hat = this.crown(x, y); for (let c = 0; c < 6; c++) v[c] = P[a + c]; for (let o = 0; o < off.length; o++) { const X = x + off[o][0], Y = y + off[o][1]; if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue; const j = Y * gw + X, d = Math.abs(Q[i * 3] - Q[j * 3]) + Math.abs(Q[i * 3 + 1] - Q[j * 3 + 1]) + Math.abs(Q[i * 3 + 2] - Q[j * 3 + 2]); if (d > 24) continue; const f = 1 - d / 24, e = at[j]; for (let c = 0; c < 6; c++) v[c] += f * P[e + c]; } let s = 0; for (let c = 0; c < 6; c++) s += v[c]; if (hat) { v[1] *= 2.5; v[0] *= .6; s = 0; for (let c = 0; c < 6; c++) s += v[c]; } m = 0; b = 0; if (v[0] <= .5 * s) for (let c = 1; c < 6; c++) if (v[c] > m) { m = v[c]; b = c; } } cls[i] = b; } }

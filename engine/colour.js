@@ -74,6 +74,7 @@ export function cast(regions, opts = {}) {
     if (R() < .3 * sh && PLAB[best][0] > 60 && !allow) sd = ['coral', 'orange', 'tan', 'sea', 'brick'].filter(k => !allow || allow.has(k))[Math.floor(R() * 5)] || sd;
     const deep = PLAB[best][0] > 40 || g === 'skin' ? (R() < .6 ? 'ink' : 'plum') : 'ink', acc = [...box].filter(k => Math.abs(PLAB[k][0] - PLAB[best][0]) < 45 && k !== best);
     const o = { name: best, g, lab: PLAB[best], base: PRGB[best], shadow: mixed || PRGB[sd], deep: PRGB[deep], light: PRGB[lt], accent: PRGB[acc[Math.floor(R() * acc.length)] || lt] };
+    if (opts.calm && g !== 'skin') { const t = PLAB[best][0] > 60 ? .2 : .45; o.shadow = o.base.map((v, i) => v * .74 * (1 - t) + o.shadow[i] * t); } // one wool, one thread: the shade is the same colour, darker
     done.set(r.id, o); if (g === 'skin' && r.person !== undefined) skinOf.set(r.person, o);
   }
   if (opts.memory) for (const r of regions) if (!kept.has(r.id)) opts.memory.push({ kind: r.kind, person: r.person, x: r.x, y: r.y, lab: r.lab, area: r.area, o: done.get(r.id) });

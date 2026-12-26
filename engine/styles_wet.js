@@ -1,4 +1,4 @@
-// Four hand-made media: WATERCOLOUR, GOUACHE, PRINT (riso / lino), CUTOUT (paper collage). See STYLES.md for the contract.
+// Hand-made wet and printed media: WATERCOLOUR, PRINT (riso / lino).
 import { HEAD } from './glsl.js'; import { MEDIA } from './engine.js'; import { lab, rng, GROUP } from './colour.js';
 const N9 = `vec2 K8(int i){ float a=float(i)*.7853982; return vec2(cos(a),sin(a)); }
 `;
@@ -167,18 +167,6 @@ export const WATERCOLOUR = { engine: 'watercolour', finish: false, paper: [250, 
   tidy: [3, 2], toneSoft: 3.4, toneFace: 1.5, gap: 1, rim: 1, wet: 1, lift: .7, gran: .75, bloom: 1, margin: 14,
   lines: [{ mode: 2, cell: 1.7, len: 17, wid: .6, press: .86, var: 0, over: 0, skip: .42, grain: .8, hard: .3, alpha: .7 }] };
 
-MEDIA.gouache = (P, c) => { const st = c.style, R = rng(c.seed * 91 + 3), gl = P.gl, { w, h, S } = P;
-  const u = prepare(P, c, (r, put) => { const g = r.g; put(1, [g === 'feat' ? 2.6 : g === 'skin' ? Math.max(4, Math.min(24, r.px * .13)) : g === 'hair' ? Math.max(4, Math.min(18, r.px * .10)) : Math.max(4, Math.min(100, r.px * .3)), g === 'skin' || g === 'feat' ? .12 : g === 'sky' || g === 'thing' || g === 'building' ? .3 : .2, g === 'feat' ? 0 : g === 'skin' ? .7 : 1.6, 0]); });
-  P.pass('wgBase', P.target('art'), { ...u, uPaper: f3(st.paper) }); const pr = P.prog('wgBrush', BRUSH_VS, BRUSH_FS);
-  const mk = st.markScale ?? 1, layer = (y0, i, level) => { const m = level < 2 ? mk : 1, y = { ...y0, cell: y0.cell * m, len: y0.len * m, wid: y0.wid * m }, cell = y.cell * S, gx = Math.ceil(w / cell), gy = Math.ceil(h / cell); P.use(pr, { ...u, uGrid: [gx, gy], uCell: cell, uLen: y.len, uWid: y.wid, uSalt: i + 1 + level * 10, uSkip: y.skip, uVar: y.var, uOver: y.over, uFol: y.follow ?? -1, uMode: y.mode, uDry: y.dry, uEdge: y.edge || 0, uLevel: level });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, P.T.art.f); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 18, gx * gy); gl.disable(gl.BLEND); };
-  for (const lv of [0, 1]) st.layers.forEach((y, i) => { if (y.level === undefined || y.level === lv) layer(y, i, lv); }); for (const lv of [2, 3]) layer({ mode: 0, cell: 1.8, len: 11, wid: 1.8, skip: 0, var: .1, over: -.7, dry: .1 }, 9, lv);
-  inkLines(P, u, P.T.art); P.pass('wEdge', P.target('art2'), { uA: P.T.art }); P.pass('wgRelief', P.target('out'), { uA: P.T.art2, uRelief: st.relief }); };
-export const GOUACHE = { engine: 'gouache', finish: false, paper: [226, 196, 152], ink: [44, 34, 40], round: 2.4, wobble: 1.2, simplify: 1.4, shuffle: 1, border: 0, lineGain: 34, lineEps: .016, dogSigma: 1.6, paperTex: 0,
-  tidy: [4.5, 3], toneSoft: 4.5, toneFace: 1.9, relief: .55, lift: .8,
-  layers: [{ mode: 0, cell: 58, len: 420, wid: 88, skip: 0, var: .10, over: 3, dry: .8 }, { mode: 0, cell: 46, len: 330, wid: 62, skip: 0, var: .13, over: 3, dry: 1.05 }, { mode: 0, cell: 17, len: 130, wid: 26, skip: 0, var: .10, over: 3, dry: .95, edge: .8 }, { mode: 0, cell: 9, len: 60, wid: 12, skip: .1, var: .08, over: 1.6, dry: .8, edge: .7 }, { mode: 1, cell: 10, len: 40, wid: 6.5, skip: .5, var: .06, over: .3, dry: 1 }],
-  lines: [{ mode: 2, cell: 2, len: 14, wid: 1.8, press: 1.1, var: 0, over: 0, skip: .4, grain: .25, hard: .12, alpha: .9 }] };
-
 export const INKS = { blue: [0, 92, 178], teal: [0, 131, 138], red: [255, 88, 76], pink: [255, 82, 142], orange: [255, 124, 54], yellow: [255, 224, 40], green: [0, 152, 96], navy: [38, 52, 104], black: [38, 34, 42], violet: [118, 92, 190], mint: [120, 210, 178], gold: [226, 164, 52], brick: [196, 62, 44] };
 export const INKSETS = { classic: ['blue', 'red', 'yellow'], sunset: ['navy', 'pink', 'yellow'], sea: ['navy', 'teal', 'orange'], garden: ['black', 'green', 'pink'], two: ['blue', 'red'], lino: ['black', 'brick', 'gold'], night: ['navy', 'orange', 'mint'] };
 const lum3 = a => a[0] * .3 + a[1] * .59 + a[2] * .11;
@@ -206,12 +194,3 @@ MEDIA.print = (P, c) => { const st = c.style, opt = c.opt, R = rng(c.seed * 57 +
 export const PRINT = { engine: 'print', finish: false, paper: [246, 239, 222], ink: [0, 0, 0], round: 2.2, wobble: 1, simplify: 1.4, shuffle: 1, border: .34, lineGain: 34, lineEps: .014, dogSigma: 1.6, paperTex: 0, tidy: [4, 2.5], toneSoft: 4, toneFace: 1.8, lift: 0,
   bias: [-.03, -.05, 0, -.05], inks: 'classic', mark: 'mixed', dot: 5.5, misreg: 1, grain: .55, uneven: 1, margin: 16, lines: [{ mode: 2, cell: 1.8, len: 15, wid: 1.6, press: 1.15, var: 0, over: 0, skip: .35, grain: .1, hard: .1, alpha: 1 }] };
 export const LINO = { ...PRINT, inks: 'lino', mark: 'gouge', misreg: .8, grain: .35, border: .5, round: 3, tidy: [5, 3], toneSoft: 4.6, wobble: 1.3, carve: 2.2 };
-
-const LEVEL = { sky: 0, wall: 2, water: 3, building: 6, ground: 5, road: 5, floor: 5, veg: 9, vegetation: 9, thing: 12, leg: 17, pants: 18, shoe: 20, skirt: 20, skin: 20, face: 22, dress: 21, top: 21, clothes: 21, belt: 23, scarf: 26, hair: 26, arm: 26, hand: 28, bag: 29, hat: 30, glasses: 31, eye: 23, lips: 23.4, mouth: 24, iris: 24, mark: 24.4, brow: 24.4 };
-MEDIA.cutout = (P, c) => { const st = c.style, R = rng(c.seed * 33 + 21), { w, h, S } = P, hold = rng(4242);
-  const u = prepare(P, c, (r, put) => { const f = r.g === 'feat', fig = FIG[r.g], j = (st.nudge ?? 1) * (f ? .18 : fig ? .75 : 1); put(1, [(LEVEL[r.kind] ?? 12) * (st.depth ?? 1) + (f ? 0 : hold() * 1.6), f ? 0 : r.g === 'skin' ? 1.8 : 3, 0, f ? .15 : FACE(r) ? .55 : 1]); put(2, [(R() - .5) * 3 * j, (R() - .5) * 3 * j, (R() - .5) * .006 * j, 0]); put(3, [R(), R(), 0, 0]); put(4, [(R() - .5) * 1.6 * j, (R() - .5) * 1.6 * j, (R() - .5) * 1.8 * j, (R() - .5) * 1.8 * j]);
-    const x = R(), big = r.area > .05; let k = 0; if (!f && r.g !== 'skin') { if (r.g === 'hair') k = x < .6 ? 1 : 0; else if (r.g === 'cloth') k = x < .3 ? 1 : x < .42 ? 2 : x < .56 ? 3 : x < .63 ? 5 : 0; else k = x < .45 ? 1 : x < .62 && !big ? 4 : 0; } if (st.printed === 0 && k > 1) k = 0; put(5, [k, R() * 3.14, (9 + 12 * R()) * (st.markScale ?? 1), 0]); });
-  P.pass('wuPiece', P.target('wup', true, true), { ...u, uCut: st.cut ?? 1 }); P.pass('wuHeight', P.target('wuh', true), { uP: P.T.wup }); const bl = (src, out, r) => { P.pass('blur', P.target('wbx', true), { uA: src, uD: [r * S, 0] }); return P.pass('blur', P.target(out, true), { uA: P.T.wbx, uD: [0, r * S] }); };
-  const HW = bl(P.T.wuh, 'wuw', 2.4); P.pass('wuShade', P.target('art'), { ...u, uP: P.T.wup, uH: P.T.wuh, uHW: HW, uN: HW, uEdgeW: st.edge ?? 1, uTexture: st.fibre ?? 1 }); P.pass('wEdge', P.target('art2'), { uA: P.T.art }); P.pass('wuLens', P.target('out'), { uA: P.T.art2 }); };
-export const CUTOUT = { engine: 'cutout', finish: false, paper: [240, 236, 228], ink: [40, 34, 42], round: 2.6, wobble: .9, simplify: 1.6, shuffle: 1, border: 0, lineGain: 0, lineEps: .02, dogSigma: 1.5, paperTex: 0, tidy: [5.5, 4], toneSoft: 5.5, toneFace: 2.3, lift: .7,
-  bias: [-.09, -.12, 0, -.14], cut: 1, edge: 1, fibre: 1, nudge: 1, depth: 1, printed: 1 };

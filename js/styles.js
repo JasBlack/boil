@@ -1,8 +1,15 @@
 // The style list and how the shared controls change a style before it is drawn.
 import { PASTEL } from '../engine/engine.js'; import { CLAY } from '../engine/clay.js'; import * as DRY from '../engine/styles_dry.js'; import * as WET from '../engine/styles_wet.js';
+import { PAPERCUT, PAPERTORN, PAPERPRINT } from '../engine/look_paper.js'; import { STITCH_SILK } from '../engine/look_stitch.js'; import { FELT } from '../engine/look_felt.js'; import { GOUACHE_DRY } from '../engine/look_gouache.js'; import { MARKER_RENDER } from '../engine/look_marker.js';
+import { PENCIL_SOFT } from '../engine/look_pencil.js'; import { CPENCIL_BOOK } from '../engine/look_cpencil.js'; import { INK_SUMI, INK_DRY } from '../engine/look_ink.js';
+// hold: how many drawings keep their colours when the look is chosen (25 = always)
 export const STYLES = [
-  ['none', 'Plain video', null], ['pastel', 'Oil pastel', PASTEL], ['cpencil', 'Coloured pencil', DRY.CPENCIL], ['gouache', 'Gouache', WET.GOUACHE], ['clay', 'Claymation', CLAY], ['watercolour', 'Watercolour', WET.WATERCOLOUR],
-  ['marker', 'Marker', DRY.MARKER], ['cutout', 'Paper collage', WET.CUTOUT], ['print', 'Riso print', WET.PRINT], ['lino', 'Lino print', WET.LINO], ['ink', 'Brush ink', DRY.INKBRUSH], ['pencil', 'Pencil', DRY.PENCIL], ['charcoal', 'Charcoal', DRY.CHARCOAL],
+  ['none', 'Plain video', null], ['pastel', 'Oil pastel', PASTEL], ['cpencil', 'Coloured pencil', { ...CPENCIL_BOOK, hold: 12 }],
+  ['pencil', 'Soft pencil', PENCIL_SOFT], ['charcoal', 'Charcoal', DRY.CHARCOAL], ['marker', 'Marker', { ...MARKER_RENDER, hold: 12 }],
+  ['gouache', 'Gouache', { ...GOUACHE_DRY, hold: 12 }], ['watercolour', 'Watercolour', WET.WATERCOLOUR], ['ink', 'Sumi wash', INK_SUMI],
+  ['drybrush', 'Dry brush', INK_DRY], ['print', 'Riso print', WET.PRINT], ['lino', 'Lino print', WET.LINO],
+  ['cutout', 'Cut paper', { ...PAPERCUT, hold: 12 }], ['torn', 'Torn paper', { ...PAPERTORN, hold: 12 }], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 12 }],
+  ['clay', 'Claymation', CLAY], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
 ].filter(([id, , s]) => id === 'none' || s).map(([id, name, style]) => ({ id, name, style }));
 export const PALETTES = [
   ['Free', null], ['Night city', ['ink', 'plum', 'navy', 'deepsea', 'teal', 'orange', 'amber', 'yellow', 'coral', 'straw']], ['Summer', ['ink', 'teal', 'sea', 'mint', 'sky', 'coral', 'orange', 'yellow', 'cream', 'paper']], ['Kiss', ['ink', 'plum', 'navy', 'maroon', 'red', 'coral', 'orange', 'amber', 'mint', 'sea', 'cream']],

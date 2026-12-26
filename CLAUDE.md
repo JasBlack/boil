@@ -9,6 +9,8 @@ Part of the JAS.BLACK tool family. Static site, no build step, ES modules. Pushi
 - Every setting carries `_reset`; a right-click walks up from the target and calls it. New ones made with `slider`, `seg`, `choice` or `toggle` get it by themselves.
 - Two region finders with the same messages: `js/seg-worker.js` (full) and `js/live-worker.js` (live preview). Stills and renders only ever use the full one.
 - Selections: `js/selection.js` (tools, layers, panel), `engine/select.js` (mask shaders), `js/track.js` (smart select), `js/motion.js` (what moves, painted areas that follow). `sel.showing` puts the plain video with the selection in green on the stage in place of the drawing; `sel.quiet` keeps that out of renders and saved pictures.
+- `js/legs.js` runs after both finders: under the top, what looks like the person's face colour is leg, the rest is shorts. It acts only when there is a clean hem line. Check it on a clip with bare legs and on one with beige clothes when you change it.
+- Looks must hold together from drawing to drawing: check six drawings in a row, with colours held. `hold` in `STYLES` sets how long a look keeps its colours when it is chosen.
 - `media/looks.webp` is one square per look, in the order of `STYLES`. Add a square when a look is added.
 - The Content-Security-Policy in `index.html` (and `serve.py`) allows jas.black and Kit for the sign-up and nothing else. Keep it that way.
 - Footer keys must match the real shortcuts. Bump the version in `index.html` (`.brand-ver` and every `?v=`) together.
