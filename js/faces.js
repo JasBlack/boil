@@ -1,0 +1,25 @@
+// Face points (478 per face, MediaPipe) for every face region the segmenter found. Each face is cropped and enlarged first,
+// because the detector misses small faces in a wide shot.
+import { FaceLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
+import { makeCanvas } from './util.js';
+const N = 384, root = new URL('..', import.meta.url);
+let ready = null, lm = null; const crop = makeCanvas(N, N), ctx = crop.getContext('2d', { alpha: false });
+export function initFaces() {
+  return ready ||= FaceLandmarker.createFromOptions({ wasmLoaderPath: new URL('vendor/mediapipe/wasm/vision_wasm_internal.js', root).href, wasmBinaryPath: new URL('vendor/mediapipe/wasm/vision_wasm_internal.wasm', root).href },
+    { baseOptions: { modelAssetPath: new URL('models/face_landmarker.task', root).href, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: .3, minFacePresenceConfidence: .3 }).then((f) => { lm = f; }).catch((e) => { ready = null; throw e; });
+}
+/** image: canvas or bitmap; labels, regions: segmentation of the same frame. Returns [[[x, y] x 478], ...] in pixels. */
+export function findFaces(image, labels, regions, w, h) {
+  const out = []; if (!lm) return out; const boxes = new Map();
+  for (const r of regions) if (r.kind === 'face') boxes.set(r.id, [w, h, 0, 0, 0]);
+  if (!boxes.size) return out;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const b = boxes.get(labels[y * w + x]); if (b) { if (x < b[0]) b[0] = x; if (y < b[1]) b[1] = y; if (x > b[2]) b[2] = x; if (y > b[3]) b[3] = y; b[4]++; } }
+  const min = Math.min(w, h) * .045;
+  for (const [x0, y0, x1, y1, n] of [...boxes.values()].sort((a, b) => b[4] - a[4]).slice(0, 5)) {
+    const s = Math.max(x1 - x0, y1 - y0); if (n < 60 || s < min) continue; const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    for (const k of [1.9, 2.8]) { const S = s * k, ox = cx - S / 2, oy = cy - S / 2; ctx.fillStyle = '#777'; ctx.fillRect(0, 0, N, N); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(image, ox, oy, S, S, 0, 0, N, N);
+      const f = lm.detect(crop).faceLandmarks?.[0]; if (!f || f.length < 478) continue; const P = f.map((p) => [ox + p.x * S, oy + p.y * S]);
+      if (!out.some((q) => Math.hypot(q[1][0] - P[1][0], q[1][1] - P[1][1]) < s * .25)) out.push(P); break; }
+  }
+  return out;
+}

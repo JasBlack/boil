@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CUTOUT</title><meta name="description" content="Cut people out of video, fill them with other footage, match-cut between shots and redraw every frame by hand-made styles."><link rel="stylesheet" href="css/app.css"></head>
+<body>
+<header><h1>CUTOUT</h1><p id="status" role="status"></p><button class="key" id="btn-open">Add video</button><button class="key main" id="btn-export" disabled>Export</button></header>
+<main id="stage">
+  <div id="monitor"><canvas id="view" hidden></canvas>
+    <div id="drop"><h2>Turn a video into drawings, one frame at a time</h2><p>Drop in one or more clips. Everything runs on this computer and nothing is uploaded.</p><button class="key main" id="btn-open2">Choose video</button></div>
+    <div id="busy" hidden><span id="busy-text"></span><div class="bar"><i id="busy-bar"></i></div><button class="key" id="busy-stop">Stop</button></div></div>
+  <div id="transport"><button class="key" id="btn-play" disabled aria-label="Play">Play</button><button class="key" id="btn-prev" disabled aria-label="Previous drawing">&lt;</button><button class="key" id="btn-next" disabled aria-label="Next drawing">&gt;</button><div id="scrub" role="slider" tabindex="0" aria-label="Position"><canvas id="scrub-c"></canvas></div><output id="time">0.0 s</output></div>
+  <div id="bin" aria-label="Clips"></div>
+<div id="trim" hidden></div>
+</main>
+<aside id="rack"><div id="tabs" role="tablist"><button role="tab" data-tab="draw" aria-selected="true">Draw</button><button role="tab" data-tab="cut" aria-selected="false">Cut out</button><button role="tab" data-tab="match" aria-selected="false">Match cut</button><button role="tab" data-tab="out" aria-selected="false">Export</button></div>
+  <section class="panel" id="p-draw"><div id="styles"></div><div id="draw-controls" class="stack"></div><div id="palettes"><h3>Crayon box</h3><div class="chips" id="pal"></div></div></section>
+  <section class="panel" id="p-cut" hidden>
+    <div><h3>Inside the person</h3><div class="seg" id="sub-mode"></div></div><div id="sub-fills"><h3>Fill them with</h3><div class="fills" id="fills-a"></div><p class="note" style="margin-top:8px">Pick more than one and they swap as the video plays.</p><div class="row" style="margin-top:10px"><span>Swap every</span><input type="range" id="swap" min="0.2" max="4" step="0.1" value="1"><output id="swap-o">1.0 s</output></div></div>
+    <div><h3>Behind the person</h3><div class="seg" id="back-mode"></div></div><div id="back-fills"><h3>Put behind them</h3><div class="fills" id="fills-b"></div></div>
+    <div class="stack" id="cut-controls"></div></section>
+  <section class="panel" id="p-match" hidden><div class="stack"><p class="note" id="match-note">Add at least two clips. The tool looks for moments where the shape, pose or movement in one shot carries on in another.</p><div><h3>Match by</h3><div class="seg" id="match-mode"></div></div><div class="stack" id="match-controls"></div><button class="key main wide" id="btn-match" disabled>Find match cuts</button><div class="stack" id="match-list"></div><button class="key wide" id="btn-auto" disabled>Chain the best cuts into one video</button><button class="key wide" id="btn-clear-seq" hidden>Back to plain clips</button></div></section>
+  <section class="panel" id="p-out" hidden><div><h3>Shape</h3><div class="seg" id="aspect"></div></div><div><h3>Size</h3><div class="seg" id="size"></div></div><label class="check"><input type="checkbox" id="sound" checked> Keep the sound of the clips</label><button class="key main wide" id="btn-render" disabled>Render video</button><button class="key wide" id="btn-still" disabled>Save this drawing as PNG</button><div id="result" hidden><video id="result-v" controls playsinline loop></video><button class="key main wide" id="btn-save">Save file</button><p class="note" id="result-note"></p></div></section>
+</aside><div id="toast" role="alert" hidden></div>
+<script type="module" src="js/app.js"></script></body></html>
