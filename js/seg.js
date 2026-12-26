@@ -65,7 +65,7 @@ export class Segmenter {
   // On WebGPU every other network must first reproduce known answers (CHECK); if depth cannot, it is opened on wasm instead.
   async net(k) {
     if (this.N[k]) return this.N[k]; const r = await fetch(this.base + this.files[k]); if (!r.ok) throw new Error('Could not load ' + this.files[k]); const b = new Uint8Array(await r.arrayBuffer()); this.onProgress?.(k, b.length);
-    const make = ep => this.ort.InferenceSession.create(b.slice(), { executionProviders: ep, graphOptimizationLevel: 'all' }), gpu = k !== 'selfie' && this.ep.includes('webgpu'); if (!gpu) return this.N[k] = await make(['wasm']);
+    const make = ep => this.ort.InferenceSession.create(b.slice(), { executionProviders: ep, graphOptimizationLevel: 'all', extra: { session: { intra_op: { allow_spinning: '0' } } } }), gpu = k !== 'selfie' && this.ep.includes('webgpu'); if (!gpu) return this.N[k] = await make(['wasm']);
     try { this.N[k] = await make(this.ep); await this.check(k); } catch (e) { try { this.N[k]?.release(); } catch { /* gone already */ } delete this.N[k]; if (k !== 'depth') throw e; this.N[k] = await make(['wasm']); } return this.N[k];
   }
   release() { for (const k in this.N) { try { this.N[k].release(); } catch { /* gone already */ } } this.N = {}; }
@@ -77,7 +77,7 @@ export class Segmenter {
   async eomt(rgb, w, h, tok) { const a = h / w, g = Math.sqrt(tok / a), gw = Math.max(6, Math.round(g)), gh = Math.max(6, Math.round(g * a)), r = await this.run('eomt', this.norm(rgb, w, h, gw * 16, gh * 16), [1, 3, gh * 16, gw * 16]), n = gh * gw * 16; return { cls: r.cls.data, masks: r.masks.data, parts: r.parts.data, w: gw * 4, h: gh * 4, n }; }
   // 16 part probabilities on a W x H grid for a crop, both networks combined; pm = person probability on the same grid
   async parts(rgb, w, h, W, H, pm, full, wide) {
-    const n = W * H, q = Array.from({ length: 16 }, () => new Float32Array(n)); let L, lw, lh, m = null; if (full) ({ L, lw, lh } = full); else { const e = await this.eomt(rgb, w, h, 784); L = e.parts; lw = e.w; lh = e.h; } const l = softUp(L, 16, lw, lh, W, H);
+    const n = W * H, q = Array.from({ length: 16 }, () => new Float32Array(n)); let L, lw, lh, m = null; if (full) ({ L, lw, lh } = full); else { const e = await this.eomt(rgb, w, h, this.close || 784); L = e.parts; lw = e.w; lh = e.h; } const l = softUp(L, 16, lw, lh, W, H);
     // up close the part net can lose dark cloth against a dark wall; where the object net is certain of a person, its answer for the whole frame fills the gap
     if (wide) { const g = softUp(wide, 16, W, H, W, H); for (let i = 0; i < n; i++) { const t = l[0][i] * clamp((pm[i] - .7) / .25, 0, 1); if (t > .05) for (let c = 0; c < 16; c++) l[c][i] += t * (g[c][i] - l[c][i]); } }
     if (!full) { const x = area(rgb, w, h, 3, 256, 256); for (let i = 0; i < x.length; i++) x[i] /= 255; const r = await this.run('selfie', x, [1, 256, 256, 3]), d = Object.values(r)[0].data, p = new Float32Array(6 * 65536); for (let i = 0; i < 65536; i++) for (let c = 0; c < 6; c++) p[c * 65536 + i] = d[i * 6 + c]; m = softUp(p, 6, 256, 256, W, H); let a = 0, b = 0; for (let i = 0; i < n; i++) if (pm[i] > .5) { a++; if (m[0][i] < .5) b++; } if (b < .6 * a) m = null; }

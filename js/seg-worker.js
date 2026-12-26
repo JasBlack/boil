@@ -6,9 +6,10 @@
 import * as ort from '../vendor/ort/ort.min.mjs';
 import { Segmenter } from './seg.js';
 
-const base = new URL('..', import.meta.url), FORCE = new URL(self.location.href).searchParams.get('seg');
+// ?threads=n sets how many processor threads this worker may use (several workers share the processor when a whole clip is read).
+const base = new URL('..', import.meta.url), ASK = new URL(self.location.href).searchParams, FORCE = ASK.get('seg');
 ort.env.wasm.wasmPaths = new URL('vendor/ort/', base).href;
-ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+ort.env.wasm.numThreads = self.crossOriginIsolated ? +ASK.get('threads') || Math.max(1, Math.min(4, Math.ceil((navigator.hardwareConcurrency || 2) / 2))) : 1;
 ort.env.wasm.proxy = false; ort.env.logLevel = 'error';
 
 let S = null, backend = 'wasm', queue = Promise.resolve(), canvas = null, ctx = null;
@@ -28,10 +29,10 @@ async function init() {
   throw last || new Error('no backend worked');
 }
 
-async function run({ id, bitmap, depth }) {
-  const t = performance.now(), w = bitmap.width, h = bitmap.height; if (!canvas || canvas.width !== w || canvas.height !== h) { canvas = new OffscreenCanvas(w, h); ctx = canvas.getContext('2d', { willReadFrequently: true }); }
-  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bitmap, 0, 0); bitmap.close(); const img = ctx.getImageData(0, 0, w, h);
-  const go = async () => { const r = await S.segment(img), d = depth ? await S.depth(img) : null; return { r, d }; }; let o;
+async function run({ id, bitmap, depth, quick }) { // quick: a smaller picture, and close looks at two people instead of four
+  const t = performance.now(), k = quick ? .75 : 1, w = Math.round(bitmap.width * k / 2) * 2, h = Math.round(bitmap.height * k / 2) * 2; const tune = () => { S.tokens = quick ? 576 : 960; S.close = quick ? 336 : 784; S.maxPeople = quick ? 2 : 4; }; if (!canvas || canvas.width !== w || canvas.height !== h) { canvas = new OffscreenCanvas(w, h); ctx = canvas.getContext('2d', { willReadFrequently: true }); }
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bitmap, 0, 0, w, h); bitmap.close(); const img = ctx.getImageData(0, 0, w, h);
+  const go = async () => { tune(); const r = await S.segment(img), d = depth ? await S.depth(img) : null; return { r, d }; }; let o;
   try { o = await go(); } catch (e) { if (backend !== 'webgpu') throw e; say('The graphics card gave up, going on with the processor'); S.release(); S = await open('wasm'); backend = 'wasm'; o = await go(); }
   const m = { type: 'result', id, labels: o.r.labels, regions: o.r.regions, w, h, backend, ms: Math.round(performance.now() - t), times: S.times }, tr = [m.labels.buffer]; if (o.d) { m.depth = new Uint8Array(o.d.data.buffer); tr.push(m.depth.buffer); } self.postMessage(m, tr);
 }

@@ -28,19 +28,23 @@ Open a video, or press **demo**. Pick a **look** on the left; the small pictures
 Right-click any setting to put it back. The settings are remembered.
 
 **live / full**, next to the play key. Live plays straight away: a small, rough version from a faster region finder that makes itself smaller
-until it keeps up. Full reads every drawing first, then plays the finished picture. When paused, the picture sharpens to full quality by itself.
-Saved pictures and videos are always full quality.
+until it keeps up. Full reads every drawing first, then plays the finished picture. When paused, the picture sharpens by itself.
+
+**draft / normal / best**, in the output box, sets how carefully every drawing is read, for the paused picture and for what you save. Draft uses the
+fast region finder at a larger size. Normal reads a smaller picture and looks closely at two people. Best reads the full picture and up to four people.
+Several drawings are read at the same time, each in its own worker. `threads.js` is a small service worker that adds the two headers a page needs
+to use all processor threads; it stores nothing. Add `?plain` to the address to go without it, `?workers=2` to set the number of workers.
 
 | Console tab | What is in it |
 |---|---|
 | draw | drawings a second (12 is the classic look, 8 is choppier), wobble, outlines, mark size, reshape |
-| colour | colour change (low keeps the colours of the video), hold colours, deal new colours, the crayon boxes |
+| colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes |
 | cut out | fill the person with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
 
 **render video** makes an MP4 in the shape you choose, with the sound of the clips where the browser can write it. **save picture** keeps one drawing as a PNG.
 
-Keys: space play, left and right step, L live or full, B bypass, D deal colours, P picture, R render, F full screen.
+Keys: space play, left and right step, L live or full, B bypass, C new or video colours, D deal colours, P picture, R render, F full screen.
 
 ## How it works
 

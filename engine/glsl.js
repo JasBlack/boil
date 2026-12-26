@@ -10,9 +10,11 @@ int idAt(sampler2D t, vec2 p){ return int(texelFetch(t,ivec2(clamp(p,vec2(0),uR-
 `;
 export const VS = HEAD + `out vec2 vP; void main(){ vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2); vP=q*uR; gl_Position=vec4(q*2.-1.,0,1); }`;
 const F = b => HEAD + `in vec2 vP; out vec4 o;\n` + b;
-export const WARP = `uniform float uWob; uniform int uNB; uniform vec4 uBump[16];
-vec2 warp(vec2 p){ vec2 q=p/uS; vec2 a=vec2(fbm(q*.011+uSeed*3.1),fbm(q*.011+uSeed*5.7+40.))-.5, b=vec2(vn(q*.05+uSeed*7.3),vn(q*.05+uSeed*2.9+17.))-.5;
- vec2 d=(a*9.+b*3.2)*uWob*uS; for(int i=0;i<uNB;i++){ vec2 v=p-uBump[i].xy; float k=exp(-dot(v,v)/(uBump[i].z*uBump[i].z)); d-=v*k*uBump[i].w; } return p+d; }`;
+// The wobble of one drawing. Where the noise starts, how it is turned, how coarse and how strong it is are new random numbers for every drawing
+// (uWA start of the two noises, uWB turn and coarseness, uWC strengths, uSheet how the paper lay), so no two drawings share a pattern. uMove: each part is also put down a little off.
+export const WARP = `uniform float uWob; uniform int uNB; uniform vec4 uBump[16]; uniform vec2 uMove[16]; uniform vec4 uWA,uWB; uniform vec2 uWC; uniform vec3 uSheet;
+vec2 warp(vec2 p){ vec2 q=p/uS; q=vec2(q.x*uWB.x-q.y*uWB.y,q.x*uWB.y+q.y*uWB.x); vec2 a=vec2(fbm(q*uWB.z+uWA.xy),fbm(q*uWB.z+uWA.zw))-.5, b=vec2(vn(q*uWB.w+uWA.zy),vn(q*uWB.w+uWA.xw))-.5;
+ vec2 c=(p-uR*.5)/uS; vec2 d=(a*uWC.x+b*uWC.y+uSheet.xy+vec2(-c.y,c.x)*uSheet.z)*uWob*uS; for(int i=0;i<uNB;i++){ vec2 v=p-uBump[i].xy; float k=exp(-dot(v,v)/(uBump[i].z*uBump[i].z)); d-=v*k*uBump[i].w+uMove[i]*k; } return p+d; }`;
 export const warpPhoto = F(WARP + `uniform sampler2D uA; void main(){ o=texture(uA,warp(vP)/uR); }`);
 // region ids with a small majority vote, which rounds off jagged corners the way a hand does
 export const warpLabel = F(WARP + `uniform sampler2D uA; uniform float uRound; void main(){ vec2 c=warp(vP); int ids[13]; vec2 k[13]=vec2[13](vec2(0),vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7),vec2(.45,0),vec2(-.45,0),vec2(0,.45),vec2(0,-.45));

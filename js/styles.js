@@ -9,7 +9,7 @@ export const PALETTES = [
   ['Forest', ['ink', 'forest', 'deepsea', 'teal', 'lime', 'brown', 'tan', 'amber', 'straw', 'cream']], ['Two inks', ['ink', 'navy', 'red', 'coral', 'cream', 'paper']], ['Blue hour', ['ink', 'navy', 'blue', 'peri', 'sky', 'violet', 'pink', 'peach', 'cream']],
 ];
 export const CONTROLS = [
-  { id: 'dps', name: 'drawings a second', min: 4, max: 24, step: 1, value: 12 }, { id: 'shuffle', name: 'colour change', min: 0, max: 1, step: .05, value: 1, pct: 1 }, { id: 'hold', name: 'hold colours', min: 1, max: 25, step: 1, value: 1, show: (v) => v > 24 ? 'always' : v < 2 ? 'off' : `${v} dr.` },
+  { id: 'dps', name: 'drawings a second', min: 4, max: 24, step: 1, value: 12 }, { id: 'shuffle', name: 'colour change', min: 0, max: 1, step: .05, value: 1, pct: 1 }, { id: 'vivid', name: 'vividness', min: 0, max: 1, step: .05, value: 0, pct: 1 }, { id: 'hold', name: 'hold colours', min: 1, max: 25, step: 1, value: 1, show: (v) => v > 24 ? 'always' : v < 2 ? 'off' : `${v} dr.` },
   { id: 'reshape', name: 'reshape', min: 0, max: 1, step: .05, value: .3, pct: 1 }, { id: 'wobble', name: 'wobble', min: 0, max: 2.5, step: .1, value: 1 }, { id: 'line', name: 'outlines', min: 0, max: 2, step: .1, value: 1 }, { id: 'mark', name: 'mark size', min: .6, max: 2, step: .1, value: 1 },
 ];
 export function tune(style, v) {
@@ -17,8 +17,8 @@ export function tune(style, v) {
   if (s.layers) s.layers = s.layers.filter((y) => y.mode !== 2 || v.line > .05).map((y) => ({ ...y, cell: y.cell * (y.mode === 2 ? 1 : v.mark), len: y.len * v.mark, wid: y.wid * (y.mode === 2 ? .7 + .3 * v.line * v.mark : v.mark) }));
   return s;
 }
-/** Slightly enlarge or shrink heads, hands, clothes and objects: [x, y, radius, strength] per part, steady for a while and then re-dealt. */
-export function bumps(parts, amount, seed, w, h) {
-  if (!amount) return []; const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }, S = Math.min(w, h) / 720;
-  return parts.filter((p) => p.area > .0025 && p.area < .3).sort((a, b) => b.weight * b.area - a.weight * a.area).slice(0, 10).map((p, i) => { const slow = rnd(p.key, 3) * 2 - .75, boil = (rnd(p.key + i, seed) * 2 - 1) * .35; return [p.x, p.y, Math.max(26 * S, Math.sqrt(p.area * w * h) * .72), Math.max(-.3, Math.min(.42, (slow + boil) * .34 * amount))]; });
+/** Slightly enlarge or shrink heads, hands, clothes and objects: [x, y, radius, strength, shift x, shift y] per part. The size is steady with a little boil, the shift is new in every drawing. */
+export function bumps(parts, amount, seed, w, h, wobble = 0) {
+  if (!amount && !wobble) return []; const rnd = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); }, S = Math.min(w, h) / 720;
+  return parts.filter((p) => p.area > .0025 && p.area < .3).sort((a, b) => b.weight * b.area - a.weight * a.area).slice(0, 10).map((p, i) => { const slow = rnd(p.key, 3) * 2 - .75, boil = (rnd(p.key + i, seed) * 2 - 1) * .35; return [p.x, p.y, Math.max(26 * S, Math.sqrt(p.area * w * h) * .72), Math.max(-.3, Math.min(.42, (slow + boil) * .34 * amount)), (rnd(p.key + 11, seed + .37) * 2 - 1) * 2.6 * wobble * S, (rnd(p.key + 23, seed + .71) * 2 - 1) * 2.6 * wobble * S]; });
 }

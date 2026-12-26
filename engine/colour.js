@@ -85,3 +85,25 @@ function recall(mem, regions) { const pairs = [], used = new Set(), out = new Ma
   for (const [, r, m] of pairs) if (!out.has(r.id)) out.set(r.id, m.o); return out; }
 // Skin in its own colour, lifted a little the way tinted clay looks.
 function natural(r, all) { const src = all.filter(q => q.kind === 'face' && q.person === r.person)[0] || r, m = src.rgb, L = src.L, k = Math.min(1.9, Math.max(1, (L < 45 ? L * .8 + 16 : L * .55 + 30) / Math.max(8, L))), y = m[0] * .3 + m[1] * .59 + m[2] * .11, f = (s, sat) => m.map(v => Math.max(0, Math.min(250, (y + (v - y) * sat) * k * s))); const base = f(1, 1.42).map((v, i) => Math.max(0, Math.min(250, v * [1.03, .985, .93][i]))); return { name: 'skin', g: 'skin', lab: lab(base), base, shadow: f(.8, 1.5), deep: f(.45, 1.3), light: f(1.12, 1.25), accent: f(.95, 1.6) }; }
+
+// ---- the video's own colours ----
+/** The colours a region really has, from its darkest pixels to its lightest. H: pixels per brightness step, C: their colour sums. */
+export function tonesOf(H, C, n) {
+  const part = (a, b) => { let seen = 0, w = 0; const s = [0, 0, 0]; for (let i = 0; i < 64; i++) { if (!H[i]) continue; const t = Math.max(0, Math.min(seen + H[i], b * n) - Math.max(seen, a * n)) / H[i]; seen += H[i]; if (t <= 0) continue; w += H[i] * t; for (let k = 0; k < 3; k++) s[k] += C[i * 3 + k] * t; } return w ? s.map(v => v / w) : null; };
+  const base = part(.35, .9) || part(0, 1) || [128, 128, 128]; return { base, shadow: part(.06, .3) || base, deep: part(0, .06) || base, light: part(.92, 1) || base };
+}
+/** Every region keeps the colours it has in the video. Each drawing mixes them again by eye, so they are close and never quite the same. vivid: 0..1. */
+export function castVideo(regions, { seed = 1, vivid = 0 } = {}) {
+  const out = new Map(), L = (c) => lab(c)[0], cl = (v) => Math.max(4, Math.min(252, v)), skinOf = new Map();
+  for (const r of [...regions].sort((a, b) => b.area - a.area)) {
+    const g = GROUP[r.kind] || 'thing', R = rng(seed * 4513 + r.id * 97 + 5), skin = g === 'skin', amt = r.area < .004 ? .4 : 1, lift = 1 + (R() - .5) * .09 * amt, warm = (R() - .5) * .07 * amt, sat = (1.12 + vivid * (skin ? .7 : 1.3)) * (1 + (R() - .5) * .16 * amt);
+    const mixUp = (c) => { const y = c[0] * .299 + c[1] * .587 + c[2] * .114; return c.map((v, i) => cl((y + (v - y) * sat) * lift * (1 + warm * [1, 0, -1][i]))); };
+    const t = r.tones || { base: r.rgb, shadow: r.rgb, deep: r.rgb, light: r.rgb }, base = mixUp(t.base), b = L(base); let shadow = mixUp(t.shadow), light = mixUp(t.light), deep = mixUp(t.deep);
+    // the four tones have to stay apart, or the drawing goes flat
+    const down = (c, to) => { for (let i = 0; i < 14 && L(c) > to; i++) c = c.map((v, k) => v * [.93, .92, .95][k]); return c; }, up = (c, to) => { for (let i = 0; i < 14 && L(c) < to; i++) c = c.map((v) => v + (252 - v) * .1); return c; };
+    shadow = down(shadow, b - Math.min(13, b * .3)); deep = down(deep, Math.min(L(shadow) - 7, 30)); light = up(light, Math.min(96, b + 8));
+    const y = base[0] * .299 + base[1] * .587 + base[2] * .114, o = { name: 'video', g, lab: lab(base), base, shadow, deep, light, accent: base.map((v, i) => cl(y + (v - y) * 1.5 + [9, 0, -9][i] * (R() < .5 ? 1 : -1))) };
+    out.set(r.id, o); if (r.kind === 'face') skinOf.set(r.person, o);
+  }
+  return out;
+}
