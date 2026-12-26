@@ -1,4 +1,6 @@
-# CUTOUT
+# BOIL
+
+Named after line boil, the wobble animators get when every frame is drawn again.
 
 A browser tool that redraws video by hand-made styles, cuts people out and fills them, and finds match cuts.
 Everything runs on this computer. No video is uploaded. The page is not allowed to contact any other server,

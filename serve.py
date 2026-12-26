@@ -34,6 +34,6 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 
 if __name__ == '__main__':
     with Server(('127.0.0.1', PORT), Handler) as httpd:
-        print(f'CUTOUT is running at http://localhost:{PORT}/  (Ctrl+C to stop)')
+        print(f'BOIL is running at http://localhost:{PORT}/  (Ctrl+C to stop)')
         try: httpd.serve_forever()
         except KeyboardInterrupt: pass
