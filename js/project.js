@@ -11,11 +11,11 @@ class Lru { constructor(n, drop) { this.n = n; this.m = new Map(); this.drop = d
 
 let nextId = 1;
 export class Clip {
-  constructor(file) { this.id = nextId++; this.file = file; this.name = (file.name || 'clip').replace(/\.[^.]+$/, ''); this.blobs = []; this.fps = 24; this.mattes = null; this.an = new Map(); this.bitmaps = new Lru(24, (p) => p.then((b) => b?.close?.())); this.thumb = null; this.match = null; }
+  constructor(file) { this.id = nextId++; this.file = file; this.name = (file.name || 'clip').replace(/\.[^.]+$/, ''); this.blobs = []; this.fps = 24; this.mattes = null; this.an = new Map(); this.quick = new Map(); this.bitmaps = new Lru(24, (p) => p.then((b) => b?.close?.())); this.thumb = null; this.match = null; }
   get count() { return this.blobs.length; } get duration() { return this.count / this.fps; }
   async load({ length, start = 0, onProgress, cancel }) {
     const v = await openVideo(this.file); try { this.srcW = v.width; this.srcH = v.height; this.srcDuration = v.duration; this.srcFps ||= await estimateFps(v.video); const r = await extractFrames(v.video, { start, length, srcFps: this.srcFps, onProgress, cancel }); this.blobs = r.blobs; this.fps = r.fps; } finally { v.close(); }
-    this.bitmaps.clear(); this.mattes = null; this.an.clear(); this.match = null; this.rev = (this.rev || 0) + 1; this.w = W; this.h = H; const c = makeCanvas(224, 132), b = await this.bitmap(Math.floor(this.count / 3)), [sx, sy, sw, sh] = coverRect(b.width, b.height, 224, 132); c.getContext('2d').drawImage(b, sx, sy, sw, sh, 0, 0, 224, 132); this.thumb = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .8 }));
+    this.bitmaps.clear(); this.mattes = null; this.an.clear(); this.quick.clear(); this.match = null; this.rev = (this.rev || 0) + 1; this.w = W; this.h = H; const c = makeCanvas(224, 132), b = await this.bitmap(Math.floor(this.count / 3)), [sx, sy, sw, sh] = coverRect(b.width, b.height, 224, 132); c.getContext('2d').drawImage(b, sx, sy, sw, sh, 0, 0, 224, 132); this.thumb = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .8 }));
   }
   bitmap(i) { i = Math.max(0, Math.min(this.count - 1, i)); let p = this.bitmaps.get(i); if (!p) { p = createImageBitmap(this.blobs[i]); this.bitmaps.set(i, p); } return p; }
 }
@@ -38,7 +38,7 @@ export function place(ctx, src, w, h, t, smooth = true) { ctx.save(); ctx.imageS
 
 /** Runs the segmenter in a worker, one frame at a time, newest request first in line when asked with front = true. */
 export class Analyser {
-  constructor() { this.q = []; this.busy = false; this.id = 1; this.wait = new Map(); this.info = null; }
-  init(onProgress) { return this.ready ||= new Promise((ok, bad) => { const w = this.worker = new Worker(new URL('./seg-worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => bad(new Error('The region finder could not start: ' + (e.message || 'worker error'))); w.onmessage = ({ data: m }) => { if (m.type === 'ready') { this.info = m; ok(m); } else if (m.type === 'progress') onProgress?.(m); else if (m.type === 'result') { this.wait.get(m.id)?.ok(m); this.wait.delete(m.id); } else if (m.type === 'error') { if (m.id == null) bad(new Error(m.message)); else { this.wait.get(m.id)?.bad(new Error(m.message)); this.wait.delete(m.id); } } }; w.postMessage({ type: 'init' }); }).catch((e) => { this.ready = null; this.worker?.terminate(); throw e; }); }
+  constructor(file = './seg-worker.js') { this.file = file; this.id = 1; this.wait = new Map(); this.info = null; }
+  init(onProgress) { return this.ready ||= new Promise((ok, bad) => { const w = this.worker = new Worker(new URL(this.file, import.meta.url), { type: 'module' }); w.onerror = (e) => bad(new Error('The region finder could not start: ' + (e.message || 'worker error'))); w.onmessage = ({ data: m }) => { if (m.type === 'ready') { this.info = m; ok(m); } else if (m.type === 'progress') onProgress?.(m); else if (m.type === 'result') { this.wait.get(m.id)?.ok(m); this.wait.delete(m.id); } else if (m.type === 'error') { if (m.id == null) bad(new Error(m.message)); else { this.wait.get(m.id)?.bad(new Error(m.message)); this.wait.delete(m.id); } } }; w.postMessage({ type: 'init' }); }).catch((e) => { this.ready = null; this.worker?.terminate(); throw e; }); }
   segment(bitmap, extra = {}) { return new Promise((ok, bad) => { const id = this.id++; this.wait.set(id, { ok, bad }); this.worker.postMessage({ type: 'segment', id, bitmap, ...extra }, [bitmap]); }); }
 }

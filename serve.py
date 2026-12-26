@@ -20,7 +20,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k): super().__init__(*a, directory=ROOT, **k)
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')
-        self.send_header('Content-Security-Policy', "connect-src 'self' blob: data:")  # nothing in the page can call another server
+        self.send_header('Content-Security-Policy', "connect-src 'self' blob: data: https://jas.black https://app.kit.com")  # only the updates sign-up in the eye menu may call out
         if ISOLATE:
             self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
             self.send_header('Cross-Origin-Embedder-Policy', 'credentialless')

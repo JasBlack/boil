@@ -9,8 +9,8 @@ export const PALETTES = [
   ['Forest', ['ink', 'forest', 'deepsea', 'teal', 'lime', 'brown', 'tan', 'amber', 'straw', 'cream']], ['Two inks', ['ink', 'navy', 'red', 'coral', 'cream', 'paper']], ['Blue hour', ['ink', 'navy', 'blue', 'peri', 'sky', 'violet', 'pink', 'peach', 'cream']],
 ];
 export const CONTROLS = [
-  { id: 'dps', name: 'Drawings a second', min: 4, max: 24, step: 1, value: 12 }, { id: 'shuffle', name: 'Colour change', min: 0, max: 1, step: .05, value: 1, pct: 1 }, { id: 'hold', name: 'Hold colours', min: 1, max: 25, step: 1, value: 1, show: (v) => v > 24 ? 'always' : v < 2 ? 'off' : `${v} dr.` },
-  { id: 'reshape', name: 'Reshape', min: 0, max: 1, step: .05, value: .3, pct: 1 }, { id: 'wobble', name: 'Wobble', min: 0, max: 2.5, step: .1, value: 1 }, { id: 'line', name: 'Outlines', min: 0, max: 2, step: .1, value: 1 }, { id: 'mark', name: 'Mark size', min: .6, max: 2, step: .1, value: 1 },
+  { id: 'dps', name: 'drawings a second', min: 4, max: 24, step: 1, value: 12 }, { id: 'shuffle', name: 'colour change', min: 0, max: 1, step: .05, value: 1, pct: 1 }, { id: 'hold', name: 'hold colours', min: 1, max: 25, step: 1, value: 1, show: (v) => v > 24 ? 'always' : v < 2 ? 'off' : `${v} dr.` },
+  { id: 'reshape', name: 'reshape', min: 0, max: 1, step: .05, value: .3, pct: 1 }, { id: 'wobble', name: 'wobble', min: 0, max: 2.5, step: .1, value: 1 }, { id: 'line', name: 'outlines', min: 0, max: 2, step: .1, value: 1 }, { id: 'mark', name: 'mark size', min: .6, max: 2, step: .1, value: 1 },
 ];
 export function tune(style, v) {
   const s = { ...style, lineGain: (style.lineGain ?? 0) * v.line, border: Math.min(1.2, (style.border ?? 0) * (.25 + .75 * v.line)), markScale: v.mark, lineScale: v.line };

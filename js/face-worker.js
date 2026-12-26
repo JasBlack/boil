@@ -1,0 +1,6 @@
+// The face points of the live preview, off the main thread. A classic worker, because MediaPipe loads its code with importScripts.
+// in: {type:'init'} | {type:'faces', id, bitmap, labels, regions}   out: {type:'ready'} | {type:'faces', id, faces} | {type:'error', id, message}
+// The page's Content-Security-Policy does not reach into a worker, so calls to any other server are refused here (MediaPipe would send usage statistics).
+{ const real = self.fetch.bind(self), here = self.location.origin, no = () => Promise.reject(new TypeError('Boil does not call other servers')); self.fetch = (u, o) => new URL(u?.url || u, self.location.href).origin === here || /^(blob|data):/.test(String(u?.url || u)) ? real(u, o) : no(); self.XMLHttpRequest = undefined; self.WebSocket = undefined; }
+const lib = import('./faces.js'); let queue = Promise.resolve();
+self.onmessage = ({ data: m }) => { queue = queue.then(async () => { const F = await lib; if (m.type === 'init') { await F.initFaces(); self.postMessage({ type: 'ready' }); return; } const { width: w, height: h } = m.bitmap, faces = F.findFaces(m.bitmap, m.labels, m.regions, w, h, true); m.bitmap.close(); self.postMessage({ type: 'faces', id: m.id, faces }); }).catch((e) => self.postMessage({ type: 'error', id: m.id, message: String(e?.message || e) })); };
