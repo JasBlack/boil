@@ -83,3 +83,21 @@ footer.keys{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
 
 /* a clip of another shape than the picture */
 #cropped{margin-top:12px}#cropped .hint{display:block;margin:0 0 8px}
+/* selections, as in Mosh. The name of a layer is a key here, so it works from the keyboard too */
+.toolgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}.toolgrid button{height:30px;padding:0 4px}
+.toolgrid.small{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:0}.toolgrid.small button{font-size:9px;height:28px}
+.maskstat{font-size:9px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+/* selection layers */
+.layer{display:flex;align-items:center;gap:7px;height:34px;padding:0 7px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;cursor:pointer;background:var(--well)}
+.layer .dot{width:22px;height:22px;min-width:22px;padding:0;border:0;background:none;box-shadow:none}.layer .dot::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--ledoff)}.layer.live .dot::before{background:var(--accent);box-shadow:0 0 5px var(--accent)}
+.layer .nm{flex:1;min-width:0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.layer .sw{display:flex;gap:2px}.layer .sw i{width:11px;height:11px;border-radius:3px;box-shadow:inset 0 0 0 1px #fff3}
+.layer select{height:22px;font-size:9px;padding:0 18px 0 7px;background-position:right 6px center;box-shadow:none;border-radius:7px}
+.layer .x{width:20px;height:20px;padding:0;min-width:20px;border:0;background:none;box-shadow:none;color:var(--muted);font-size:14px}.layer .x:hover{color:var(--text)}
+.layerset{border-top:1px solid var(--line);margin-top:10px;padding-top:13px}
+.picks{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:13px}.picks button{width:24px;height:24px;padding:0;border-radius:7px}
+.toolgrid button.on{border-color:var(--accent);box-shadow:0 0 0 .5px var(--accent)}.layer.sel{border-color:var(--muted);background:var(--key)}
+body.selecting #monitor{cursor:crosshair;touch-action:none}#overlay{position:absolute;pointer-events:none;z-index:2}
+#sel-tools button:first-child{grid-column:1/-1}#sel-keys button:last-child{display:none;grid-column:1/-1}@media(pointer:coarse){#sel-keys button:last-child{display:flex}}#sel-stat{margin-bottom:0}#sel-knobs:not(:empty){margin-top:13px}#sel-knobs .control:last-child{margin-bottom:0}
+.layer .nm{height:100%;justify-content:flex-start;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit}
+#layer-set:empty{display:none}#layer-set>.seg+.seg{margin-top:-6px}#layer-set>.seg{margin-bottom:13px}#layer-set>.wide{margin-bottom:13px}#layer-set>:last-child{margin-bottom:0}

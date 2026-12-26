@@ -9,6 +9,8 @@
 | `models/rvm_mobilenetv3_*.onnx` | Clean cut-out of people | [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting) by Peter Lin and others, mobilenetv3, ONNX. `noceil` is the same model with the rounding of three pooling steps changed so that it runs on WebGPU | GPL-3.0 |
 | `vendor/ort` | Runs the models | onnxruntime-web (Microsoft) | MIT |
 | `vendor/mediapipe` | Runs the point finders | MediaPipe Tasks (Google) | Apache 2.0 |
+| `models/edgetam_S512_m2_fp16.task` | Follows a clicked thing through the clip | [EdgeTAM](https://github.com/facebookresearch/EdgeTAM) (Meta), builds on SAM 2 (Meta) and RepViT, converted for MediaPipe by [litert-community](https://huggingface.co/litert-community/MediaPipe-MaskTracker-EdgeTAM). Notice in `licences/EdgeTAM-NOTICE.txt` | Apache 2.0 |
+| `vendor/mediapipe-track` | Runs the object follower | MediaPipe Tasks Vision 1.5.0 (Google), only the mask tracker files | Apache 2.0 |
 | `vendor/mp4-muxer` | Writes MP4 files | mp4-muxer (Vanilagy) | MIT |
 | `css/fonts` | Archivo, IBM Plex Mono | Google Fonts | SIL Open Font Licence 1.1 |
 

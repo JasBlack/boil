@@ -1,5 +1,5 @@
 // The last step of every frame: drawn or plain picture + person matte + what goes inside the person / behind them.
-import { HEAD } from './glsl.js';
+import { HEAD } from './glsl.js'; import { buildMask } from './select.js';
 const F = b => HEAD + `in vec2 vP; out vec4 o;\n` + b;
 const SH = {
   // fills made on the spot (no upload needed)
@@ -23,16 +23,16 @@ const SH = {
     o=vec4(mix(back,sub,a),1); }`),
 };
 export const FILLS = { static: 0, ink: 1, colour: 2, dots: 3, stripes: 4 };
-/* job: { frame, style|null, opt, matte: Uint8Array|null, time, subject:{mode:'keep'|'fill'|'hide', fill}, back:{mode:'keep'|'fill', fill}, feather, cut, edge }
+/* job: { frame, style|null, opt, select: { layers, flip, show }|null, time, subject:{mode:'keep'|'fill'|'hide', fill}, back:{mode:'keep'|'fill', fill}, feather, cut, edge }
    fill: { kind:'static'|'ink'|'colour'|'dots'|'stripes'|'media', c1, c2, media (canvas/bitmap), w, h } . Leaves the finished picture on painter.canvas. */
 export function compose(P, job) {
   const gl = P.gl, { frame } = job, { w, h } = frame; P.add(SH); const warpSrc = P.warpSource; SH.matteWarp = SH.matteWarp.replace('WARP', warpSrc); P.add(SH);
   let pic; const seed = job.opt?.seed ?? 1; let info = null;
   if (job.style) { const same = job.key && P.drawn?.key === job.key && P.w === w && P.h === h; info = same ? P.drawn.info : P.draw(frame, job.style, { ...job.opt, quiet: true }); P.drawn = { key: job.key, info }; pic = P.T.out; } else { P.size(w, h); P.sd = (seed * .6180339) % 1; const t = P.tex(w, h, { data: frame.image }); pic = P.pass('copy', P.target('plain'), { uA: t }); gl.deleteTexture(t); }
   const sub = job.subject || { mode: 'keep' }, back = job.back || { mode: 'keep' };
-  if (!job.matte || (sub.mode === 'keep' && back.mode === 'keep' && !job.cut)) { P.present(pic); return info; }
+  const plain = sub.mode === 'keep' && back.mode === 'keep' && !job.cut; P.mask = null; if (!job.select || (plain && !job.select.show)) { P.present(pic); return info; }
   const fill = (f, name) => { const u = { uKind: FILLS[f.kind] ?? 9, uT: job.time || 0, uC1: (f.c1 || [240, 80, 60]).map(v => v / 255), uC2: (f.c2 || [20, 20, 24]).map(v => v / 255), uFit: [1, 1, 0, 0], uA: P.T.plain || pic }; let t = null; if (f.kind === 'media' && f.media) { t = P.tex(f.w, f.h, { data: f.media }); const r = (w / h) / (f.w / f.h), z = 1 / (f.zoom || 1); u.uFit = r > 1 ? [z, z / r, 0, 0] : [z * r, z, 0, 0]; u.uA = t; } const out = P.pass('fillGen', P.target(name), u); if (t) gl.deleteTexture(t); return out; };
-  const g = new Uint8Array(w * h * 4); for (let i = 0; i < job.matte.length; i++) g[i * 4] = job.matte[i]; const tm = P.tex(w, h, { data: g }); const wu = info ? P.lastWarp : { uWob: 0, uNB: 0, uBump: [0, 0, 1, 0] };
-  const m = P.pass('matteWarp', P.target('matte'), { ...wu, uA: tm, uRough: info ? 1.6 : 0 }); gl.deleteTexture(tm); const I = sub.mode === 'fill' ? fill(sub.fill, 'fillA') : pic, O = back.mode === 'fill' ? fill(back.fill, 'fillB') : pic;
+  const src = P.tex(w, h, { data: frame.image }), tm = buildMask(P, job.select.layers, job.select.flip, src); gl.deleteTexture(src); const wu = info ? P.lastWarp : { uWob: 0, uNB: 0, uBump: [0, 0, 1, 0] };
+  const m = P.pass('matteWarp', P.target('matte'), { ...wu, uA: tm, uRough: info ? 1.6 : 0 }); P.mask = m; if (job.select.show) { P.present(P.pass('selShow', P.target('final'), { uA: pic, uM: m })); return info; } const I = sub.mode === 'fill' ? fill(sub.fill, 'fillA') : pic, O = back.mode === 'fill' ? fill(back.fill, 'fillB') : pic;
   P.present(P.pass('mixAll', P.target('final'), { uPic: pic, uM: m, uIn: I, uOut: O, uSub: sub.mode === 'fill' ? 1 : sub.mode === 'hide' ? 2 : 0, uBack: back.mode === 'fill' ? 1 : 0, uFeather: job.feather ?? .5, uCut: job.cut || 0, uShift: job.shift || 0, uEdge: (job.edge || [250, 246, 236]).map(v => v / 255) })); return info;
 }

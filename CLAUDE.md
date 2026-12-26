@@ -8,6 +8,7 @@ Part of the JAS.BLACK tool family. Static site, no build step, ES modules. Pushi
 - The green ring on a selected key is 1.5px and even on all four sides, with no ledge shadow. Keys with a green LED (console tabs) get no ring. Red is for rendering only.
 - Every setting carries `_reset`; a right-click walks up from the target and calls it. New ones made with `slider`, `seg`, `choice` or `toggle` get it by themselves.
 - Two region finders with the same messages: `js/seg-worker.js` (full) and `js/live-worker.js` (live preview). Stills and renders only ever use the full one.
+- Selections: `js/selection.js` (tools, layers, panel), `engine/select.js` (mask shaders), `js/track.js` (smart select), `js/motion.js` (what moves, painted areas that follow). `sel.showing` puts the plain video with the selection in green on the stage in place of the drawing; `sel.quiet` keeps that out of renders and saved pictures.
 - `media/looks.webp` is one square per look, in the order of `STYLES`. Add a square when a look is added.
 - The Content-Security-Policy in `index.html` (and `serve.py`) allows jas.black and Kit for the sign-up and nothing else. Keep it that way.
 - Footer keys must match the real shortcuts. Bump the version in `index.html` (`.brand-ver` and every `?v=`) together.

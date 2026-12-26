@@ -39,7 +39,7 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 |---|---|
 | draw | drawings a second (12 is the classic look, 8 is choppier), detail, wobble, outlines, mark size, reshape |
 | colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes |
-| cut out | fill the person with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
+| cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
 
 **render video** makes an MP4 in the shape you choose, with the sound of the clips where the browser can write it. **save picture** keeps one drawing as a PNG.
