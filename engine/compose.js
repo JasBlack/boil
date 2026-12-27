@@ -15,10 +15,13 @@ const SH = {
     o=vec4(c,1); }`),
   // rough the matte a little so that a drawn person does not keep a camera-sharp outline
   matteWarp: F(`WARPuniform sampler2D uA; uniform float uRough; void main(){ vec2 q=warp(vP)+(vec2(vn(vP/uS*.35+uSeed*60.),vn(vP/uS*.35+uSeed*33.+9.))-.5)*uRough*uS; o=vec4(texture(uA,q/uR).r); }`),
-  mixAll: F(`uniform sampler2D uPic,uM,uIn,uOut; uniform int uSub,uBack; uniform float uFeather,uCut,uShift; uniform vec3 uEdge;
+  mixAll: F(`uniform sampler2D uPic,uM,uIn,uOut; uniform int uSub,uBack; uniform float uTuck; uniform float uFeather,uCut,uShift; uniform vec3 uEdge;
    float M(vec2 p){ return texture(uM,p/uR).r; }
-   void main(){ vec3 pic=texture(uPic,vP/uR).rgb; float m=M(vP); float e=max(.02,uFeather); float a=smoothstep(.5-e*.5,.5+e*.5,m+uShift);
-    vec3 back=uBack==1?texture(uOut,vP/uR).rgb:pic, sub=uSub==1?texture(uIn,vP/uR).rgb:uSub==2?back:pic;
+   void main(){ float m=M(vP); vec2 pI=vP,pO=vP;
+    // Two looks meet here and neither cuts exactly along the line. So close to it each one is taken from a little further inside its own side: no rim of the other shows.
+    if(uTuck>0.){ vec2 g=vec2(0); float c=0.; for(int i=0;i<16;i++){ float z=float(i)*2.39996,q=sqrt((float(i)+.5)/16.); vec2 d=vec2(cos(z),sin(z))*q; float v=M(vP+d*uTuck*1.4*uS); g+=d*v; c+=v/16.; } float l=length(g); if(l>.05){ g/=l; pI+=g*uTuck*uS*min(1.,2.*(1.-c)); pO-=g*uTuck*uS*min(1.,2.*c); } }
+    vec3 pic=texture(uPic,pO/uR).rgb; float e=max(.02,uFeather); float a=smoothstep(.5-e*.5,.5+e*.5,m+uShift);
+    vec3 back=uBack==1?texture(uOut,pO/uR).rgb:pic, sub=uSub==1?texture(uIn,pI/uR).rgb:uSub==2?back:pic;
     if(uCut>0.){ float r=(uCut+2.2*vn(vP/uS*.035+uSeed*20.))*uS,g=0.,gn=0.; for(int i=0;i<40;i++){ float z=float(i)*2.39996,q=sqrt((float(i)+.5)/40.); g+=M(vP+vec2(cos(z),sin(z))*r*1.5*q); gn+=1.; } float b=smoothstep(.10,.17,g/gn); float sh=0.; for(int i=0;i<9;i++){ vec2 k=vec2(float(i%3)-1.,float(i/3)-1.)*3.*uS; sh+=M(vP-vec2(7,-0.)*uS-vec2(0,-9.)*uS*-1.+k)/9.; } back*=1.-.45*smoothstep(.1,.9,sh)*(1.-b); back=mix(back,uEdge*(.94+.06*vn(vP/uS*.4)),b); }
     o=vec4(mix(back,sub,a),1); }`),
 };
@@ -46,5 +49,5 @@ export function compose(P, job) {
   const src = P.tex(w, h, { data: frame.image }), tm = buildMask(P, job.select.layers, job.select.flip, src); gl.deleteTexture(src);
   const m = P.pass('matteWarp', P.target('matte'), { ...(lead?.warp || STILL), uA: tm, uRough: A?.info || B?.info ? 1.6 : 0 }); P.mask = m; if (job.select.show) { P.present(P.pass('selShow', P.target('final'), { uA: lead.pic, uM: m })); return info; }
   const O = B ? B.pic : fill(back.fill, 'fillB'), I = A ? A.pic : sub.mode === 'fill' ? fill(sub.fill, 'fillA') : O;
-  P.present(P.pass('mixAll', P.target('final'), { uPic: O, uM: m, uIn: I, uOut: O, uSub: 1, uBack: 1, uFeather: job.feather ?? .5, uCut: job.cut || 0, uShift: job.shift || 0, uEdge: (job.edge || [250, 246, 236]).map(v => v / 255) })); return info;
+  P.present(P.pass('mixAll', P.target('final'), { uPic: O, uM: m, uIn: I, uOut: O, uSub: 1, uBack: 1, uTuck: two && A.info && B.info ? 5 : 0, uFeather: job.feather ?? .5, uCut: job.cut || 0, uShift: job.shift || 0, uEdge: (job.edge || [250, 246, 236]).map(v => v / 255) })); return info;
 }

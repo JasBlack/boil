@@ -17,9 +17,12 @@ export function flats(px, w, h, known = []) {
   for (const b of left) all += b.n; const used = new Set(out.map((c) => c.slot)); let k = 0; for (const c of out) if (c.slot === undefined) { while (used.has(k)) k++; c.slot = k; used.add(k); } return { list: out, share: near / Math.max(1, all) };
 }
 
+/** Skin in front of a camera has a hundred tones between light and shade, painted skin has two or three. */
+function filmed(frame, px, C) { const { w, h } = frame, L = frame.labels, own = new Uint8Array(256); for (const r of frame.regions) if (['face', 'arm', 'hand', 'leg', 'skin'].includes(r.kind)) own[r.id] = 1; let n = 0, tight = 0; const T = table(), st = Math.max(3, Math.round(w * h / 90000) | 1); for (let i = 0; i < L.length; i += st) if (own[L[i]]) { const j = i * 4, c = T[(px[j] >> 3) << 10 | (px[j + 1] >> 3) << 5 | px[j + 2] >> 3]; n++; for (const p of C) if (d2(c, p.lab) < 24) { tight++; break; } } return n * st > w * h * .012 && tight < n * .72; }
+
 /** New labels and regions for a picture made of flat colours, or null for a photograph. mem: an object that lives as long as the painter. */
 export function patches(frame, mem) {
-  const { w, h } = frame, c = frame.image, ctx = c.getContext?.('2d'); if (!ctx) return null; const px = ctx.getImageData(0, 0, w, h).data, f = flats(px, w, h, mem.list || []); mem.on = f.share > (mem.on ? .64 : .68); mem.list = mem.on ? f.list : null; if (!mem.on || f.list.length < 3) return null;
+  const { w, h } = frame, c = frame.image, ctx = c.getContext?.('2d'); if (!ctx) return null; const px = ctx.getImageData(0, 0, w, h).data, f = flats(px, w, h, mem.list || []); mem.on = f.share > (mem.on ? .76 : .82) && !(f.share < .93 && filmed(frame, px, f.list)); mem.list = mem.on ? f.list : null; if (!mem.on || f.list.length < 3) return null;
   const T = table(), C = f.list, near = new Uint8Array(32768).fill(255), N = w * h, a = new Uint8Array(N), dist = C.map((p) => C.map((q) => Math.sqrt(d2(p.lab, q.lab))));
   for (let i = 0, j = 0; i < N; i++, j += 4) { const k = (px[j] >> 3) << 10 | (px[j + 1] >> 3) << 5 | px[j + 2] >> 3; let v = near[k]; if (v === 255) { let b = 1e9; for (let n = 0; n < C.length; n++) { const d = d2(T[k], C[n].lab); if (d < b) { b = d; v = n; } } near[k] = v; } a[i] = v; }
   // Between two colours the camera or the codec leaves a thin seam of a third one. It is given to its two neighbours; a real thin line has the same colour on both sides, or is no mixture of them.

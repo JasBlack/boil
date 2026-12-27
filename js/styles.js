@@ -8,7 +8,7 @@ export const STYLES = [
   ['pencil', 'Soft pencil', PENCIL_SOFT], ['charcoal', 'Charcoal', DRY.CHARCOAL], ['marker', 'Marker', { ...MARKER_RENDER, hold: 12 }],
   ['gouache', 'Gouache', { ...GOUACHE_DRY, hold: 12 }], ['watercolour', 'Watercolour', { ...WET.WATERCOLOUR, hold: 12 }], ['ink', 'Sumi wash', INK_SUMI],
   ['drybrush', 'Dry brush', INK_DRY], ['print', 'Riso print', { ...WET.PRINT, hold: 25 }], ['lino', 'Lino print', { ...WET.LINO, hold: 25 }],
-  ['cutout', 'Cut paper', { ...PAPERCUT, hold: 12 }], ['torn', 'Torn paper', { ...PAPERTORN, hold: 12 }], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 12 }],
+  ['cutout', 'Cut paper', { ...PAPERCUT, hold: 25 }], ['torn', 'Torn paper', { ...PAPERTORN, hold: 25 }], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 25 }],
   ['clay', 'Claymation', { ...CLAY, hold: 12 }], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
 ].filter(([id, , s]) => id === 'none' || s).map(([id, name, style]) => ({ id, name, style }));
 export const PALETTES = [
