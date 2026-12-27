@@ -2,6 +2,7 @@
    Two halves that run side by side:
    PeopleNet : the small people network (hair, face, skin, clothes), fed a smaller picture than it was made for. Too slow for every frame without a graphics card.
    LiveSeg   : plain JavaScript, every frame. Follows the motion since the last network answer, snaps the parts to the picture, sorts the background into colour regions. */
+import { bytes } from './download.js';
 import { settleLegs } from './legs.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -24,7 +25,7 @@ export function resize(src, W, H) {
 }
 const CHECK = [2.93, -1.06, -1.05, -1.05, -1.06, -1.06, 2.93, -1.05, -1.05, -1.05, -1.06, -1.05, 2.94, -1.03, -1.07]; // every 20011th value of the right answer for a fixed picture, 256 x 192
 export class PeopleNet {
-  static async load({ ort, base = 'models/', ep = 'wasm' }) { const n = new PeopleNet(); n.ort = ort; n.ep = ep; const r = await fetch(base + 'selfie_multiclass_q8.onnx'); if (!r.ok) throw new Error('Could not load the people finder'); n.bytes = new Uint8Array(await r.arrayBuffer()); n.S = new Map(); if (ep === 'webgpu') await n.check(); else await n.session(...n.size(16, 9)); return n; }
+  static async load({ ort, base = 'models/', ep = 'wasm' }) { const n = new PeopleNet(); n.ort = ort; n.ep = ep; n.bytes = await bytes(base + 'selfie_multiclass_q8.onnx'); n.S = new Map(); if (ep === 'webgpu') await n.check(); else await n.session(...n.size(16, 9)); return n; }
   size(w, h) { const [a, b] = this.ep === 'webgpu' ? [256, 192] : [192, 128]; return w >= h ? [a, b] : [b, a]; }
   async session(W, H) { const k = W + 'x' + H; let s = this.S.get(k); if (!s) { s = await this.ort.InferenceSession.create(resize(this.bytes, W, H), { executionProviders: [this.ep], graphOptimizationLevel: 'all' }); await this.go(s, new Float32Array(W * H * 3), W, H); this.S.set(k, s); } return s; }
   async go(s, x, W, H) { const o = await s.run({ [s.inputNames[0]]: new this.ort.Tensor('float32', x, [1, H, W, 3]) }), t = o[s.outputNames[0]], d = await t.getData(); t.dispose?.(); return d; }

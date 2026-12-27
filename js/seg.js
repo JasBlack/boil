@@ -4,7 +4,7 @@
    const { labels, regions, w, h } = await s.segment(imageData);          // labels: Uint8Array w*h, ids from 1
    const d = await s.depth(imageData);                                    // optional: { data: Uint8Array w*h, white = near }  */
 const MEAN = [.485, .456, .406], STD = [.229, .224, .225];
-import { settleLegs } from './legs.js';
+import { settleLegs } from './legs.js'; import { bytes } from './download.js';
 export const PARTS = ['bg', 'hair', 'face', 'arm', 'top', 'coat', 'dress', 'pants', 'skirt', 'shoe', 'socks', 'hat', 'glasses', 'scarf', 'other', 'leg'];
 export const COCO = 'person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush,banner,blanket,bridge,cardboard,counter,curtain,door,floor-wood,flower,fruit,gravel,house,light,mirror,net,pillow,platform,playingfield,railroad,river,road,roof,sand,sea,shelf,snow,stairs,tent,towel,wall-brick,wall-stone,wall-tile,wall-wood,water,window-blind,window,tree,fence,ceiling,sky,cabinet,table,floor,pavement,mountain,grass,dirt,paper,food,building,rock,wall,rug'.split(',');
 const KIND = (() => { const K = { person: 'person' }, put = (k, s) => s.split(',').forEach(n => K[n] = k); put('veg', 'tree,grass,flower,potted plant,broccoli'); put('sky', 'sky'); put('road', 'road'); put('water', 'river,sea,water'); put('ground', 'pavement,floor,floor-wood,dirt,sand,gravel,snow,playingfield,platform,railroad,rug,stairs'); put('building', 'building,house,roof,bridge,tent'); put('wall', 'wall,wall-brick,wall-stone,wall-tile,wall-wood,ceiling,window-blind,window,curtain,door,fence,cabinet,mountain,rock'); put('bag', 'handbag,backpack,suitcase'); put('scarf', 'tie'); return COCO.map(n => K[n] || 'thing'); })();
@@ -65,7 +65,7 @@ export class Segmenter {
   // The people finder always runs on wasm: onnxruntime-web 1.31 returns wrong numbers for it on WebGPU, and it is small.
   // On WebGPU every other network must first reproduce known answers (CHECK); if depth cannot, it is opened on wasm instead.
   async net(k) {
-    if (this.N[k]) return this.N[k]; const r = await fetch(this.base + this.files[k]); if (!r.ok) throw new Error('Could not load ' + this.files[k]); const b = new Uint8Array(await r.arrayBuffer()); this.onProgress?.(k, b.length);
+    if (this.N[k]) return this.N[k]; const b = await bytes(this.base + this.files[k], (n, all) => this.onProgress?.(k, n, all));
     const make = ep => this.ort.InferenceSession.create(b.slice(), { executionProviders: ep, graphOptimizationLevel: 'all', extra: { session: { intra_op: { allow_spinning: '0' } } } }), gpu = k !== 'selfie' && this.ep.includes('webgpu'); if (!gpu) return this.N[k] = await make(['wasm']);
     try { this.N[k] = await make(this.ep); await this.check(k); } catch (e) { try { this.N[k]?.release(); } catch { /* gone already */ } delete this.N[k]; if (k !== 'depth') throw e; this.N[k] = await make(['wasm']); } return this.N[k];
   }

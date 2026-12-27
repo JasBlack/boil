@@ -1,6 +1,7 @@
 /* track.js : smart select. Click a thing in one frame, get its mask in every frame.
    The network is EdgeTAM (Meta) in MediaPipe's MaskTracker, the same as in Mosh. It runs in js/track-worker.js, on the graphics card when there is a real one.
    It follows from the clicked frame to the end, then from the clicked frame back to the start. On the processor the two directions run side by side in two workers. */
+import { bytes } from './download.js';
 const MODEL = ['models/edgetam_S512_m2_fp16.task', 36718439], WASM = ['vendor/mediapipe-track/wasm/mask_tracker_wasm_internal.wasm', 18425584], POINTS = 8; // bytes; the network takes 8 points at most
 // ?track=cpu or ?track=webgpu on the page address forces a backend (webgpu: even on a software adapter).
 const FORCE = globalThis.location ? new URL(location.href).searchParams.get('track') : null;
@@ -17,13 +18,8 @@ async function realGpu() {
 }
 
 async function download(files, onPart) {
-  const total = files.reduce((s, f) => s + f[1], 0); let n = 0;
-  return Promise.all(files.map(async ([path, size]) => {
-    const r = await fetch(new URL('../' + path, import.meta.url)); if (!r.ok) throw new Error(`The object finder did not load (${r.status}). Check the connection and try again.`);
-    const parts = [], rd = r.body.getReader(); let got = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; onPart((n += value.length) / total); }
-    if (got !== size) throw new Error('The object finder did not load completely. Try again.');
-    return new Blob(parts);
-  }));
+  const total = files.reduce((s, f) => s + f[1], 0), got = files.map(() => 0);
+  return Promise.all(files.map(async ([path], i) => new Blob([await bytes(new URL('../' + path, import.meta.url), (n) => { got[i] = n; onPart(got.reduce((a, b) => a + b, 0) / total); }).catch((e) => { throw new Error('The object finder did not load: ' + e.message); })])));
 }
 
 class Lane { // one worker with one tracker in it

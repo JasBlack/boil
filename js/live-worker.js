@@ -5,6 +5,7 @@
 // labels: Uint8Array w*h. regions: [{id, kind, name, area, mean_colour, person?}]; ids are 1..90, with gaps, and mean the same thing from frame to frame.
 // age: how many frames old the network's answer is (0 = this frame). ?seg=wasm or ?seg=webgpu on the worker address forces a backend.
 // The network runs in a second worker (this same file with ?net) so that a slow processor never holds up the frames.
+import { engine } from './download.js';
 import { LiveSeg, PeopleNet } from './live-seg.js';
 
 const url = new URL(self.location.href), FORCE = url.searchParams.get('seg');
@@ -14,7 +15,7 @@ async function realGpu() { // a software adapter is slower than wasm, so it does
 // ---------- the network's side
 function netSide(post) {
   const base = new URL('..', import.meta.url); let net = null, backend = 'wasm', queue = Promise.resolve();
-  const open = async (ep) => { const ort = await import('../vendor/ort/ort.min.mjs'); ort.env.wasm.wasmPaths = new URL('vendor/ort/', base).href; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; ort.env.logLevel = 'error'; return PeopleNet.load({ ort, base: new URL('models/', base).href, ep }); };
+  const open = async (ep) => { const ort = await import('../vendor/ort/ort.min.mjs'); ort.env.wasm.wasmPaths = new URL('vendor/ort/', base).href; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false; ort.env.logLevel = 'error'; await engine(ort, base); return PeopleNet.load({ ort, base: new URL('models/', base).href, ep }); };
   const init = async () => { const tries = []; if (FORCE !== 'wasm' && (FORCE === 'webgpu' ? !!navigator.gpu : await realGpu())) tries.push('webgpu'); tries.push('wasm'); let last; for (const ep of tries) try { net = await open(ep); backend = ep; post({ type: 'ready', backend }); await net.session(...net.size(9, 16)); return; } catch (e) { last = e; } throw last; };
   const run = async (m) => { const t = performance.now(); let P; try { P = await net.run(m.rgba, m.W, m.H, m.gw, m.gh, m.box); } catch (e) { if (backend !== 'webgpu') throw e; net = await open('wasm'); backend = 'wasm'; return post({ type: 'again', n: m.n, backend }); } post({ type: 'people', P, n: m.n, run: m.run, look: m.look, ms: performance.now() - t, backend }, [P.buffer]); };
   return (m) => { queue = queue.then(() => m.type === 'init' ? init() : run(m)).catch((e) => post({ type: 'error', message: String(e?.message || e), n: m.n })); };

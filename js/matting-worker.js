@@ -5,6 +5,7 @@
 // The frame goes in at the full working size with downsample_ratio 0.5 (internal size divisible by 8 as the
 // WebGPU-safe model needs); thin limbs drop out of the matte at lower internal sizes.
 
+import { bytes, engine } from './download.js';
 import * as ort from '../vendor/ort/ort.min.mjs';
 import { W, H, setSize } from './util.js';
 
@@ -25,9 +26,7 @@ allocate(720, 1280);
 const ratio = new ort.Tensor('float32', new Float32Array([RATIO]), [1]);
 
 async function fetchModel(name) {
-  const res = await fetch(new URL('models/' + name, base));
-  if (!res.ok) throw new Error(`could not load ${name} (${res.status})`);
-  return new Uint8Array(await res.arrayBuffer());
+  return bytes(new URL('models/' + name, base));
 }
 
 async function realGpu() {
@@ -70,7 +69,7 @@ async function init() {
   const tries = [];
   if (FORCE !== 'wasm' && (FORCE === 'webgpu' ? !!navigator.gpu : await realGpu())) tries.push(['webgpu', true], ['webgpu', false]);
   tries.push(['wasm', false]);
-  let lastError = null;
+  let lastError = null; await engine(ort, base);
   for (const [kind, onGpu] of tries) {
     try {
       session = await createSession(kind, onGpu); backend = kind; gpuStates = onGpu;

@@ -18,3 +18,5 @@ Part of the JAS.BLACK tool family. Static site, no build step, ES modules. Pushi
 - `media/looks.webp` is one square per look, in the order of `STYLES`. Add a square when a look is added.
 - The Content-Security-Policy in `index.html` (and `serve.py`) allows jas.black and Kit for the sign-up and nothing else. Keep it that way.
 - Footer keys must match the real shortcuts. Bump the version in `index.html` (`.brand-ver` and every `?v=`) together.
+
+Big files (models, engines, the demo) are fetched with `bytes()` in `js/download.js`, never with a plain `fetch`: it resumes after a drop and keeps the file in Cache Storage. Raise `STORE` there when a file is replaced under the same name. If the fine region finder does not load, `goCoarse` in `js/app.js` lets the quick one do the work.

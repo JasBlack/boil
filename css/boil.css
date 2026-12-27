@@ -47,7 +47,7 @@ button.purple:disabled{background:var(--key);color:var(--muted);border-color:var
 .busy-top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px;margin-bottom:7px}.busy-top span{font-variant-numeric:tabular-nums}
 .busy-top .mini{background:#222326;border-color:#303135;color:#e4e4e1}
 #busy .bar{height:6px;border-radius:3px;background:#0b0b0c;overflow:hidden}#busy .bar i{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#8b6cff,#c855f5);transition:width .2s}
-#busy.bad #busy-text{color:#ff8a8a}#busy.bad .bar{display:none}#busy.bad .busy-top{margin:0}
+#busy.bad #busy-text{color:#ff8a8a}#busy.bad .bar,#busy.note .bar{display:none}#busy.bad .busy-top,#busy.note .busy-top{margin:0}#busy.note .mini{flex:none}
 .monitor.picture-only:fullscreen .welcome{display:none}
 /* transport */
 .playback-row{gap:8px}.playback-row button{height:24px;font-size:10px}#clock,#duration{font-variant-numeric:tabular-nums;white-space:nowrap}#clock{min-width:24px;text-align:right}

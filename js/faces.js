@@ -1,12 +1,12 @@
 // Face points (478 per face, MediaPipe) for every face region the segmenter found. Each face is cropped and enlarged first,
 // because the detector misses small faces in a wide shot.
 import { FaceLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
-import { makeCanvas } from './util.js';
+import { makeCanvas } from './util.js'; import { bytes } from './download.js';
 const N = 384, root = new URL('..', import.meta.url);
 let ready = null, lm = null; const crop = makeCanvas(N, N), ctx = crop.getContext('2d', { alpha: false });
 export function initFaces() {
-  return ready ||= FaceLandmarker.createFromOptions({ wasmLoaderPath: new URL('vendor/mediapipe/wasm/vision_wasm_internal.js', root).href, wasmBinaryPath: new URL('vendor/mediapipe/wasm/vision_wasm_internal.wasm', root).href },
-    { baseOptions: { modelAssetPath: new URL('models/face_landmarker.task', root).href, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: .3, minFacePresenceConfidence: .3 }).then((f) => { lm = f; }).catch((e) => { ready = null; throw e; });
+  let url; return ready ||= Promise.all([bytes(new URL('models/face_landmarker.task', root)), bytes(new URL('vendor/mediapipe/wasm/vision_wasm_internal.wasm', root))]).then(([model, wasm]) => FaceLandmarker.createFromOptions({ wasmLoaderPath: new URL('vendor/mediapipe/wasm/vision_wasm_internal.js', root).href, wasmBinaryPath: url = URL.createObjectURL(new Blob([wasm], { type: 'application/wasm' })) },
+    { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'IMAGE', numFaces: 1, minFaceDetectionConfidence: .3, minFacePresenceConfidence: .3 })).then((f) => { lm = f; }).catch((e) => { ready = null; throw e; }).finally(() => url && URL.revokeObjectURL(url));
 }
 /** image: canvas or bitmap; labels, regions: segmentation of the same frame. quick: one try per face. Returns [[[x, y] x 478], ...] in pixels. */
 export function findFaces(image, labels, regions, w, h, quick = false) {
