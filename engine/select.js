@@ -6,7 +6,7 @@ export const SELECT = {
   selKey: F(`uniform sampler2D uC,uT; uniform int uKind,uN; uniform float uTol,uFade,uLo,uHi,uSat; uniform vec3 uP0,uP1,uP2,uP3,uP4,uP5;
    vec3 lab(vec3 c){ c=pow(max(c,0.),vec3(2.2)); vec3 l=mat3(.4122,.2119,.0883,.5363,.6807,.2817,.0514,.1074,.6300)*c; l=pow(max(l,0.),vec3(1./3.)); return mat3(.2105,1.9780,.0259,.7936,-2.4286,.7828,-.0041,.4506,-.8087)*l; }
    void main(){ vec2 u=vP/uR,e=1.4*uS/uR; float m=0.; vec3 c=(texture(uC,u).rgb*2.+texture(uC,u+e).rgb+texture(uC,u-e).rgb+texture(uC,u+vec2(e.x,-e.y)).rgb+texture(uC,u+vec2(-e.x,e.y)).rgb)/6.;
-    if(uKind==0){ vec3 a=lab(c),P[6]=vec3[6](uP0,uP1,uP2,uP3,uP4,uP5); float d=9.; for(int i=0;i<6;i++){ if(i>=uN) break; vec3 k=a-lab(P[i]); k.x*=uSat; d=min(d,length(k)); } m=uN>0?1.-smoothstep(uTol,uTol+uFade+.004,d):0.; }
+    if(uKind==0){ vec3 a=lab(c); vec3 P[6]; P[0]=uP0; P[1]=uP1; P[2]=uP2; P[3]=uP3; P[4]=uP4; P[5]=uP5; float d=9.; for(int i=0;i<6;i++){ if(i>=uN) break; vec3 k=a-lab(P[i]); k.x*=uSat; d=min(d,length(k)); } m=uN>0?1.-smoothstep(uTol,uTol+uFade+.004,d):0.; }
     else if(uKind==1){ float y=lum(c),s=uFade+.004; m=(uLo<=0.?1.:smoothstep(uLo-s,uLo,y))*(uHi>=1.?1.:1.-smoothstep(uHi,uHi+s,y)); }
     else m=texture(uT,u).r;
     o=vec4(m,0,0,1); }`),

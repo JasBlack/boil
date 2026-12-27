@@ -8,7 +8,7 @@ const TOOTH = `uniform float uToothK; float tooth(vec2 p){ p=p/uS*uToothK; mat2 
 const SH = {
   // contour strength: photo lines + borders between shapes. uZ (256x1): x border weight, y 1 eye 2 flat feature 3 lips
   dryM: F(`uniform sampler2D uK,uL,uZ,uA; uniform vec2 uMix; uniform float uLip; void main(){ int id=idAt(uL,vP); vec4 z=texelFetch(uZ,ivec2(id,0),0); float l=texelFetch(uK,ivec2(vP),0).r*uMix.x*(z.y>.5?0.:1.); float e=0.;
-   vec2 k[4]=vec2[4](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1)); for(int i=0;i<4;i++){ int q=idAt(uL,vP+k[i]*max(1.,uS)); if(q==id) continue; vec4 y=texelFetch(uZ,ivec2(q,0),0); float s;
+   vec2 k[4]; k[0]=vec2(1,0); k[1]=vec2(-1,0); k[2]=vec2(0,1); k[3]=vec2(0,-1); for(int i=0;i<4;i++){ int q=idAt(uL,vP+k[i]*max(1.,uS)); if(q==id) continue; vec4 y=texelFetch(uZ,ivec2(q,0),0); float s;
     if(z.y>.5&&z.y<1.5||y.y>.5&&y.y<1.5){ bool up=(y.y>.5&&y.y<1.5&&k[i].y>.5)||(z.y>.5&&z.y<1.5&&k[i].y<-.5); s=up?1.:.22; } else if(z.y>2.5||y.y>2.5) s=uLip; else if(z.y>1.5||y.y>1.5) s=0.;
     else { s=max(z.x,y.x); float a=lum(texture(uA,(vP-k[i]*3.*uS)/uR).rgb),b=lum(texture(uA,(vP+k[i]*4.*uS)/uR).rgb); s=s>.95?s:s*smoothstep(.03,.16,abs(a-b)); } e=max(e,s); }
    o=vec4(vec3(max(l,e*uMix.y)),1); }`),

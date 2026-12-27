@@ -12,7 +12,8 @@
 | `models/edgetam_S512_m2_fp16.task` | Follows a clicked thing through the clip | [EdgeTAM](https://github.com/facebookresearch/EdgeTAM) (Meta), builds on SAM 2 (Meta) and RepViT, converted for MediaPipe by [litert-community](https://huggingface.co/litert-community/MediaPipe-MaskTracker-EdgeTAM). Notice in `licences/EdgeTAM-NOTICE.txt` | Apache 2.0 |
 | `vendor/mediapipe-track` | Runs the object follower | MediaPipe Tasks Vision 1.5.0 (Google), only the mask tracker files | Apache 2.0 |
 | `vendor/mp4-muxer` | Writes MP4 files | mp4-muxer (Vanilagy) | MIT |
-| `css/fonts` | Archivo, IBM Plex Mono | Google Fonts | SIL Open Font Licence 1.1 |
+| `css/fonts` | Archivo, IBM Plex Mono; for the newspaper Chomsky, Old Standard TT, Playfair Display, League Gothic | Google Fonts, Fontsource | SIL Open Font Licence 1.1, texts in `licences/` |
+| `media/news.webp` | Photographs in the newspaper | Stills and artwork by Jas Black | Jas Black |
 
 **Robust Video Matting is the one to settle before publishing.** GPL-3.0 can require that the source of what you distribute together with it
 is offered under the same licence. It is used in the Cut out and Match cut tabs only. The drawing styles do not need it.

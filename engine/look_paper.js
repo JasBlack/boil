@@ -1,7 +1,7 @@
 /* Paper collage, cut anew for every drawing. The region map is turned into polygons on the processor (blur, contour, facets), each polygon is one sheet of paper,
    and the sheets are laid down one after the other: every sheet throws its own contact and cast shadow on whatever already lies there.
    Three ways of working: PAPERCUT (scissors, sugar paper), PAPERTORN (torn tissue and handmade paper), PAPERPRINT (old magazines and books, scalpel). */
-import { HEAD, WARP } from './glsl.js'; import { MEDIA } from './engine.js'; import { rng, GROUP, lab } from './colour.js'; import { news, PAGE } from './news.js';
+import { HEAD, WARP } from './glsl.js'; import { MEDIA } from './engine.js'; import { rng, GROUP, lab } from './colour.js'; import { news, newsReady, PAGE } from './news.js';
 const F = (b) => HEAD + `in vec2 vP; out vec4 o;\n` + b;
 const SH = {
   // where every place of the finished drawing comes from in the photo, on a coarse grid: puts the face points where the wobbled picture has them
@@ -27,7 +27,8 @@ const PFS = F(`const vec2 PAGE=vec2(${PAGE.map((v) => v.toFixed(1))}); uniform s
  vec3 print(vec2 q,vec2 p,vec2 hp){ vec3 c=uC; float u=uUnit; if(uPat==1){ float s=abs(fract(q.y/u)-.5)*u; return mix(c,uC2,aa(s-u*uInk.x,.6)); }
   if(uPat==2){ vec2 g=q/u; g.x+=.5*mod(floor(g.y),2.); return mix(c,uC2,aa(u*uInk.x-length(fract(g)-.5)*u,.6)); }
   if(uPat==9){ vec2 g=step(.5,fract(q/u)); return mix(c,uC2,.42*g.x+.42*g.y); }
-  if(uPat==3||uPat==4){ vec4 n=texture(uNews,(q*(8.3/u)+uInk.xy*PAGE)/PAGE); return mix(c,uC2,max(n.r*.92,step(.02,n.g)*screen(hp,n.g*1.05,.78,3.4)*.88)); }   // the newspaper: every sheet is cut from another place on the page (news.js)
+  if(uPat==3||uPat==4){ vec2 z=(q*(8.3/u)+uInk.xy*PAGE)/PAGE; vec4 n=texture(uNews,z),b=texture(uNews,vec2(.5-z.x,z.y),1.5); float ink=max(n.r,step(.02,n.g)*screen(hp,n.g*1.05,.78,3.4)*.94);
+   vec2 e=z*PAGE; ink*=.76+.3*vn(e*.07)-.3*smoothstep(.7,.95,vn(e*1.4)); return mix(c,uC2,clamp(max(ink*.98,max(b.r,b.g*.6)*.085),0.,1.)); }   // the newspaper: every sheet is cut from another place on its pages (news.js), the ink is worn and the other side shows through
   if(uPat==5){ vec2 g=abs(fract(q/u)-.5)*u; float l=max(aa(g.x-u*.5+.7,.4),aa(g.y-u*.5+.7,.4)); vec2 G=abs(fract(q/u/5.)-.5)*u*5.; l=max(l*.45,max(aa(G.x-u*2.5+.9,.4),aa(G.y-u*2.5+.9,.4))*.8); return mix(c,uC2,l*uInk.x); }
   if(uPat==6){ float f=fbm(q*.0075+uTurn.w)*15.; float w=fwidth(f); float d=abs(fract(f)-.5); float l=1.-smoothstep(.0,1.5,(.5-d)/max(w,.001)); return mix(c,uC2,l*uInk.x); }
   if(uPat==7){ vec3 ph=texture(uPh,p/uR).rgb; float l=clamp((lum(ph)-uRange.x)/(uRange.y-uRange.x),0.,1.); l=pow(l,uInk.a); l=mix(l,l*l*(3.-2.*l),.6); float d=1.-l; vec3 k=mix(c,uCore,smoothstep(.62,1.,l)*uInk.z); k*=mix(vec3(1),uC2/max(c,.2),screen(hp,clamp(d*uInk.y+uInk.x,0.,1.02),.78,uUnit)*.94); return k; }
@@ -223,4 +224,4 @@ MEDIA.paper = (P, c) => { P.add(SH); const gl = P.gl, { w, h, S } = P, st = c.st
 const BASE = { engine: 'paper', finish: false, paper: [240, 236, 228], ink: [40, 34, 42], round: 2, wobble: .9, simplify: 1.4, border: 0, lineGain: 0, lineEps: .02, dogSigma: 1.5, paperTex: 0 };
 export const PAPERCUT = { ...BASE, how: 'scissor', shuffle: .8 };
 export const PAPERTORN = { ...BASE, how: 'torn', shuffle: .8 };
-export const PAPERPRINT = { ...BASE, how: 'knife', shuffle: .8 };
+export const PAPERPRINT = { ...BASE, how: 'knife', shuffle: .8, ready: newsReady };

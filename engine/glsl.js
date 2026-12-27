@@ -21,7 +21,7 @@ vec2 warp(vec2 p){ p=sway(p); vec2 q=p/uS; q=vec2(q.x*uWB.x-q.y*uWB.y,q.x*uWB.y+
  vec2 c=(p-uR*.5)/uS; vec2 d=(a*uWC.x+b*uWC.y+uSheet.xy+vec2(-c.y,c.x)*uSheet.z)*uWob*uS; for(int i=0;i<uNB;i++){ vec2 v=p-uBump[i].xy; float k=exp(-dot(v,v)/(uBump[i].z*uBump[i].z)); d-=v*k*uBump[i].w+uMove[i]*k; } return p+d; }`;
 export const warpPhoto = F(WARP + `uniform sampler2D uA; void main(){ o=texture(uA,warp(vP)/uR); }`);
 // region ids with a small majority vote, which rounds off jagged corners the way a hand does
-export const warpLabel = F(WARP + `uniform sampler2D uA; uniform float uRound; void main(){ vec2 c=warp(vP); int ids[13]; vec2 k[13]=vec2[13](vec2(0),vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1),vec2(.7,.7),vec2(-.7,.7),vec2(.7,-.7),vec2(-.7,-.7),vec2(.45,0),vec2(-.45,0),vec2(0,.45),vec2(0,-.45));
+export const warpLabel = F(WARP + `uniform sampler2D uA; uniform float uRound; void main(){ vec2 c=warp(vP); int ids[13]; vec2 k[13]; k[0]=vec2(0); k[1]=vec2(1,0); k[2]=vec2(-1,0); k[3]=vec2(0,1); k[4]=vec2(0,-1); k[5]=vec2(.7,.7); k[6]=vec2(-.7,.7); k[7]=vec2(.7,-.7); k[8]=vec2(-.7,-.7); k[9]=vec2(.45,0); k[10]=vec2(-.45,0); k[11]=vec2(0,.45); k[12]=vec2(0,-.45);
  for(int i=0;i<13;i++) ids[i]=idAt(uA,c+k[i]*uRound*uS); int best=ids[0],bn=0; for(int i=0;i<13;i++){ int n=0; for(int j=0;j<13;j++) if(ids[j]==ids[i]) n++; if(n>bn){bn=n;best=ids[i];} }
  o=vec4(float(best)/255.,0,0,1); }`);
 // blur that never leaves its own region and respects strong tone steps
@@ -37,7 +37,7 @@ const FLOW = `uniform sampler2D uE; vec2 flow(vec2 p){ vec4 j=texture(uE,p/uR); 
 export const dog = F(FLOW + `uniform sampler2D uA; uniform float uSig; void main(){ vec2 t=flow(vP),n=vec2(-t.y,t.x); float a=0.,b=0.,wa=0.,wb=0.; for(int i=-8;i<=8;i++){ float x=float(i)*uSig*.45; float l=lum(texture(uA,(vP+n*x)/uR).rgb); float g=exp(-x*x/(2.*uSig*uSig)),h=exp(-x*x/(2.*uSig*uSig*2.56)); a+=l*g;wa+=g;b+=l*h;wb+=h; } o=vec4(b/wb-a/wa+.5,0,0,1); }`);
 // lines: dark ridges in the photo followed along the form, plus some of the borders between regions
 export const lines = F(FLOW + `uniform sampler2D uA,uL,uT; uniform float uGain,uBorder,uEps; void main(){ float s=0.,w=0.; for(float dir=-1.;dir<2.;dir+=2.){ vec2 p=vP,t=flow(p)*dir; for(int i=0;i<9;i++){ float g=exp(-float(i*i)/22.); s+=(texture(uA,p/uR).r-.5)*g; w+=g; vec2 q=flow(p); if(dot(q,t)<0.) q=-q; t=q; p+=t*1.2*uS; } }
- int id=idAt(uL,vP); float det=texelFetch(uT,ivec2(id,6),0).z; float l=clamp((s/w-uEps)*uGain*det,0.,1.); l*=.35+.95*smoothstep(.3,.62,fbm(vP/uS*.012+uSeed*17.)); float e=0.; int other=id; vec2 k[4]=vec2[4](vec2(1,0),vec2(-1,0),vec2(0,1),vec2(0,-1)); for(int i=0;i<4;i++){ int q=idAt(uL,vP+k[i]*uS); if(q!=id) other=q; }
+ int id=idAt(uL,vP); float det=texelFetch(uT,ivec2(id,6),0).z; float l=clamp((s/w-uEps)*uGain*det,0.,1.); l*=.35+.95*smoothstep(.3,.62,fbm(vP/uS*.012+uSeed*17.)); float e=0.; int other=id; vec2 k[4]; k[0]=vec2(1,0); k[1]=vec2(-1,0); k[2]=vec2(0,1); k[3]=vec2(0,-1); for(int i=0;i<4;i++){ int q=idAt(uL,vP+k[i]*uS); if(q!=id) other=q; }
  if(other!=id){ float lo=float(min(id,other)),hi=float(max(id,other)); float keep=h1(vec2(lo*7.+uSeed*31.,hi*3.+1.)); float n=vn(vP/uS*.018+uSeed*9.); float wa=texelFetch(uT,ivec2(id,6),0).w,wb=texelFetch(uT,ivec2(other,6),0).w,wt=min(wa,wb)<0.?0.:max(wa,wb); e=step(1.-uBorder*wt,keep*.62+n*.5); } o=vec4(l,e,0,1); }`);
 // paper and base coat
 export const base = F(FLOW + `uniform sampler2D uL,uT; uniform vec3 uPaper; uniform float uCoat; float tooth(vec2 p){ return .6*vn(p*.62+uSeed*90.)+.4*vn(p*1.31+uSeed*50.); }

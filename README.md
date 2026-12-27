@@ -37,7 +37,7 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 
 | Console tab | What is in it |
 |---|---|
-| draw | drawings a second (12 is the classic look, 8 is choppier), detail, wobble, outlines, mark size, reshape |
+| draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the five looks that can do both), detail, wobble, outlines, mark size, reshape |
 | colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes |
 | cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
@@ -47,6 +47,8 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 Keys: space play, left and right step, L live or full, B bypass, C new or video colours, D deal colours, P picture, R render, F full screen.
 
 A **picture** becomes a loop: set how many seconds it lasts and how much it moves. It ends where it begins, so it repeats without a jump.
+
+A **video** starts with its first 12 seconds. Press it under the source to use another part, up to 2 minutes. Every second is 12 drawings, so a long clip takes long to render: try the look on a few seconds first.
 
 Two looks can share one video: select a person, a colour or anything else, then give the selection or what is behind it a look of its own.
 
