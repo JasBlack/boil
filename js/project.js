@@ -1,7 +1,7 @@
 // Clips, the sequence made from them, and everything that is worked out per frame (person matte, regions, faces). No DOM here.
 import { W, H, makeCanvas } from './util.js';
 import { cameraAt } from './match.js';
-import { openVideo, estimateFps, extractFrames, coverRect, isPicture, openPicture, pictureFrame } from './video-io.js';
+import { openVideo, openReader, estimateFps, extractFrames, stepOf, coverRect, isPicture, openPicture, pictureFrame } from './video-io.js';
 
 /** Small lossless packing for mattes and region maps: a frame of 0.9 MB becomes roughly 10 to 30 KB. */
 export async function pack(u8) { if (typeof CompressionStream === 'undefined') return { raw: u8.slice() }; return { z: await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).blob() }; }
@@ -16,9 +16,11 @@ export class Clip {
   /** A still picture is one frame that lasts as long as its loop. It is read once; the movement is made while drawing. */
   get duration() { return this.still ? this.len : this.count / this.fps; }
   async load({ length, start = 0, onProgress, cancel }) {
-    if (this.still) { const p = await openPicture(this.file); try { this.srcW = p.width; this.srcH = p.height; this.blobs = [await pictureFrame(p)]; } finally { p.close(); } }
-    else { const v = await openVideo(this.file); try { this.srcW = v.width; this.srcH = v.height; this.srcDuration = v.duration; this.srcFps ||= await estimateFps(v.video); const r = await extractFrames(v.video, { start, length, srcFps: this.srcFps, onProgress, cancel }); this.blobs = r.blobs; this.fps = r.fps; } finally { v.close(); } }
-    this.bitmaps.clear(); this.mattes = null; this.an.clear(); this.quick.clear(); this.match = null; this.rev = (this.rev || 0) + 1; this.w = W; this.h = H; const c = makeCanvas(224, 132), b = await this.bitmap(Math.floor(this.count / 3)), [sx, sy, sw, sh] = coverRect(b.width, b.height, 224, 132); c.getContext('2d').drawImage(b, sx, sy, sw, sh, 0, 0, 224, 132); this.thumb = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .8 }));
+    let r = null; if (this.still) { const p = await openPicture(this.file); try { this.srcW = p.width; this.srcH = p.height; this.blobs = [await pictureFrame(p)]; } finally { p.close(); } }
+    else { const v = await openVideo(this.file), reader = await openReader(this.file); try { this.srcW = v.width; this.srcH = v.height; this.srcDuration = v.duration; this.srcFps ||= reader?.fps || await estimateFps(v.video); const kind = `${W}x${H}/${stepOf(this.srcFps)}`; if (this.kind !== kind) { this.kind = kind; this.store = new Map(); } r = await extractFrames(v.video, { start, length, srcFps: this.srcFps, reader, store: this.store, onProgress, cancel }); } finally { reader?.close(); v.close(); } }
+    // From here on nothing waits until the clip is whole again. What was read about frames that are still in it stays.
+    if (r) { const d = this.cut?.kind === this.kind ? (r.k0 - this.cut.k0) / r.step : null, n = r.blobs.length, move = (m) => { const old = [...m]; m.clear(); if (d !== null) for (const [k, v] of old) { const [, f, rest] = /^(\d+)(.*)$/s.exec(k), i = f - d; if (i >= 0 && i < n) m.set(i + rest, v); } }; move(this.an); move(this.quick); this.mattes = d !== null && d >= 0 && this.mattes?.length >= d + n ? this.mattes.slice(d, d + n) : null; this.blobs = r.blobs; this.fps = r.fps; this.cut = { kind: this.kind, k0: r.k0 }; for (const k of [...this.store.keys()]) if (k < r.k0 || k >= r.k0 + n * r.step) this.store.delete(k); } else { this.mattes = null; this.an.clear(); this.quick.clear(); }
+    this.bitmaps.clear(); this.match = null; this.rev = (this.rev || 0) + 1; this.w = W; this.h = H; const c = makeCanvas(224, 132), b = await this.bitmap(Math.floor(this.count / 3)), [sx, sy, sw, sh] = coverRect(b.width, b.height, 224, 132); c.getContext('2d').drawImage(b, sx, sy, sw, sh, 0, 0, 224, 132); this.thumb = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .8 }));
   }
   bitmap(i) { i = Math.max(0, Math.min(this.count - 1, i)); let p = this.bitmaps.get(i); if (!p) { p = createImageBitmap(this.blobs[i]); this.bitmaps.set(i, p); } return p; }
 }

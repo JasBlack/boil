@@ -1,6 +1,6 @@
 // Loading a video file and pulling exact frames out of it as JPEG blobs at the project size.
-// Frames are taken by seeking a <video> element to the middle of each source frame, which is slower than
-// a streaming decode but works in every browser and never skips or repeats a frame on constant-rate video.
+// The file is decoded straight through where the browser can (WebCodecs). Otherwise a <video> element is moved to the middle
+// of each source frame, which is slower and waits while the page is hidden, but works in every browser.
 
 import { W, H, makeCanvas, canvasToBlob, sleep } from './util.js';
 
@@ -81,34 +81,40 @@ export function coverRect(w, h, tw = W, th = H) {
 }
 
 /**
- * Extract frames [start, start+length) as JPEG blobs at the project size.
- * Returns { blobs, fps, count, repeats } where repeats counts frames whose media time equalled the previous one.
+ * Read the file itself and decode it straight through: far faster than seeking, and it goes on while the page is behind another window.
+ * Resolves with null where the browser or the file does not allow it; the <video> element is used then.
  */
-export async function extractFrames(video, { start = 0, length = 10, srcFps = 30, onProgress, cancel }) {
-  // Work at the source rate up to 30 fps; faster sources are thinned by a whole factor (60 -> 30, 50 -> 25).
-  const step = Math.max(1, Math.ceil(srcFps / 30 - 0.02));
-  const fps = srcFps / step;
-  const k0 = Math.max(0, Math.round(start * srcFps));
-  const lastSrc = Math.floor((video.duration - 0.5 / srcFps) * srcFps);
-  const count = Math.max(1, Math.min(Math.round(length * fps), Math.floor((lastSrc - k0) / step) + 1));
-  const [sx, sy, sw, sh] = coverRect(video.videoWidth, video.videoHeight);
-  const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d', { alpha: false });
-  ctx.imageSmoothingQuality = 'high';
-  const blobs = [];
-  let repeats = 0, last = -1;
-  video.pause();
-  for (let i = 0; i < count; i++) {
-    cancel?.check();
-    const t = Math.min(video.duration - 1e-3, (k0 + i * step + 0.5) / srcFps);
-    const mt = await seek(video, t);
-    if (HAS_RVFC && i > 0 && Math.abs(mt - last) < 1e-4) repeats++;
-    last = mt;
-    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
-    blobs.push(await canvasToBlob(canvas, 'image/jpeg', 0.92));
-    onProgress?.(i + 1, count);
-  }
-  return { blobs, fps, count, repeats };
+export async function openReader(file) {
+  if (typeof VideoDecoder === 'undefined') return null;
+  try {
+    const m = await import('../vendor/mediabunny/mediabunny-read.min.mjs'), input = new m.Input({ source: new m.BlobSource(file), formats: [m.MP4, m.QTFF, m.WEBM, m.MATROSKA] });
+    const track = await input.getPrimaryVideoTrack(); if (!track || !await track.canDecode()) return null;
+    const at = []; for await (const q of new m.EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true })) { at.push(q.timestamp); if (at.length > 150) break; }
+    // the usual distance between two frames; the odd gap at a cut or a dropped frame does not count
+    at.sort((x, y) => x - y); const gaps = at.slice(1).map((v, i) => v - at[i]).filter((d) => d > .002), mid = [...gaps].sort((x, y) => x - y)[gaps.length >> 1], fair = gaps.filter((d) => Math.abs(d / mid - 1) < .4); if (fair.length < 2) return null; const rate = fair.length / fair.reduce((x, y) => x + y), first = await track.getFirstTimestamp(), near = COMMON.reduce((a, c) => Math.abs(c - rate) < Math.abs(a - rate) ? c : a);
+    return { fps: Math.abs(near - rate) / near < .01 ? near : Math.min(120, Math.max(5, rate)), first, sink: new m.VideoSampleSink(track), close: () => input.dispose?.() };
+  } catch (e) { console.warn('reading the file directly did not work', e); return null; }
 }
+
+/**
+ * Frames [start, start+length) as JPEG blobs at the project size.
+ * store: Map from source frame number to blob. Frames that are in it already are not read again, and new ones are put there at once, so nothing is lost when a load is stopped.
+ * Returns { blobs, fps, k0, step }.
+ */
+export async function extractFrames(video, { start = 0, length = 10, srcFps = 30, reader = null, store = new Map(), onProgress, cancel }) {
+  // Work at the source rate up to 30 fps; faster sources are thinned by a whole factor (60 -> 30, 50 -> 25).
+  const step = stepOf(srcFps), fps = srcFps / step, k0 = Math.max(0, Math.round(start * srcFps / step) * step), lastSrc = Math.floor((video.duration - 0.5 / srcFps) * srcFps);
+  const count = Math.max(1, Math.min(Math.round(length * fps), Math.floor((lastSrc - k0) / step) + 1)), [sx, sy, sw, sh] = coverRect(video.videoWidth, video.videoHeight), all = Array.from({ length: count }, (_, i) => k0 + i * step), time = (k) => Math.min(video.duration - 1e-3, (k + 0.5) / srcFps);
+  const todo = all.filter((k) => !store.has(k)); let done = count - todo.length; const canvases = Array.from({ length: 4 }, () => { const c = makeCanvas(W, H), g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; return { c, g, busy: null }; });
+  const put = async (k, draw) => { const s = canvases[done % canvases.length]; await s.busy; draw(s.g); s.busy = canvasToBlob(s.c, 'image/jpeg', 0.92).then((b) => { store.set(k, b); }); onProgress?.(++done, count); };
+  if (reader && todo.length) try {
+    let n = 0; for await (const f of reader.sink.samplesAtTimestamps(todo.map((k) => Math.max(reader.first, time(k))))) { try { cancel?.check(); if (!f) throw new Error('a frame is missing'); await put(todo[n++], (g) => f.draw(g, sx * f.displayWidth / video.videoWidth, sy * f.displayHeight / video.videoHeight, sw * f.displayWidth / video.videoWidth, sh * f.displayHeight / video.videoHeight, 0, 0, W, H)); } finally { f?.close(); } }
+  } catch (e) { if (e?.cancelled) { await Promise.all(canvases.map((s) => s.busy)); throw e; } console.warn('reading the file directly stopped, going on frame by frame', e); }
+  await Promise.all(canvases.map((s) => s.busy)); video.pause(); done = all.filter((k) => store.has(k)).length;
+  for (const k of all) { if (store.has(k)) continue; cancel?.check(); await seek(video, time(k)); await put(k, (g) => g.drawImage(video, sx, sy, sw, sh, 0, 0, W, H)); }
+  await Promise.all(canvases.map((s) => s.busy)); cancel?.check(); return { blobs: all.map((k) => store.get(k)), fps, k0, step };
+}
+export const stepOf = (srcFps) => Math.max(1, Math.ceil(srcFps / 30 - 0.02));
 
 export const isPicture = (f) => f.type ? f.type.startsWith('image/') : /\.(jpe?g|png|webp|avif|gif|bmp|svg|heic|heif)$/i.test(f.name || '');
 

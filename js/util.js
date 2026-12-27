@@ -11,8 +11,8 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function fmtSeconds(s) {
   if (!isFinite(s)) return '?';
-  if (s < 60) return `${Math.max(1, Math.round(s))} s`;
-  const m = Math.floor(s / 60), r = Math.round(s - m * 60);
+  if (s < 59.5) return `${Math.max(1, Math.round(s))} s`;
+  s = Math.round(s); const m = Math.floor(s / 60), r = s - m * 60;
   return `${m} min ${String(r).padStart(2, '0')} s`;
 }
 

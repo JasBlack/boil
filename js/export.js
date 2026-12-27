@@ -81,7 +81,7 @@ async function encodeMp4({ canvas, fps, count, drawFrame, onProgress, cancel, su
       const frame = new VideoFrame(canvas, { timestamp: Math.round((j * 1e6) / fps), duration: Math.round(1e6 / fps) });
       encoder.encode(frame, { keyFrame: j % gop === 0 });
       frame.close();
-      while (encoder.encodeQueueSize > 3) await sleep(4);
+      while (encoder.encodeQueueSize > 3 && !failure) await Promise.race([new Promise((r) => encoder.addEventListener('dequeue', r, { once: true })), sleep(200)]); // not a timer alone: those nearly stop while the page is behind another window
       onProgress?.(j + 1, count);
     }
     await encoder.flush();
