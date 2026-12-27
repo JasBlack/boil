@@ -110,14 +110,19 @@ export async function extractFrames(video, { start = 0, length = 10, srcFps = 30
   return { blobs, fps, count, repeats };
 }
 
-/** Fit a still image to the project frame (cover) and return it as an ImageBitmap. */
-export async function fitImage(file) {
-  let bmp;
-  try { bmp = await createImageBitmap(file); } catch { throw new Error('This browser cannot read that image. Try a JPEG or PNG.'); }
-  const [sx, sy, sw, sh] = coverRect(bmp.width, bmp.height);
-  const canvas = makeCanvas(W, H), ctx = canvas.getContext('2d', { alpha: false });
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, W, H);
-  bmp.close();
-  return createImageBitmap(canvas);
+export const isPicture = (f) => f.type ? f.type.startsWith('image/') : /\.(jpe?g|png|webp|avif|gif|bmp|svg|heic|heif)$/i.test(f.name || '');
+
+/** Open a still picture. The second way in is for files createImageBitmap refuses, such as SVG. */
+export async function openPicture(file) {
+  try { const b = await createImageBitmap(file); return { pic: b, width: b.width, height: b.height, close: () => b.close() }; } catch { /* try an <img> */ }
+  const url = URL.createObjectURL(file), img = new Image(); img.src = url;
+  try { await img.decode(); } catch { URL.revokeObjectURL(url); throw new Error(`This browser cannot open ${file.name || 'that picture'}. Try a JPEG, PNG or WebP.`); }
+  const k = /svg/.test(file.type) ? 1600 / Math.max(img.naturalWidth || 1600, img.naturalHeight || 1600) : 1; img.width = (img.naturalWidth || 1600) * k; img.height = (img.naturalHeight || 1600) * k;
+  const c = makeCanvas(Math.round(img.width), Math.round(img.height)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); return { pic: c, width: c.width, height: c.height, close() {} };
+}
+
+/** One picture at the project size (cover), on white where it is see-through. */
+export async function pictureFrame({ pic, width, height }) {
+  const [sx, sy, sw, sh] = coverRect(width, height), c = makeCanvas(W, H), g = c.getContext('2d', { alpha: false });
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(pic, sx, sy, sw, sh, 0, 0, W, H); return canvasToBlob(c, 'image/jpeg', 0.95);
 }

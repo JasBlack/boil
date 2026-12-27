@@ -8,7 +8,7 @@ const SH = {
   clayBelly: F(`uniform sampler2D uD,uD3,uL,uZ,uDep; uniform float uUseDep; float bev(float d,float r){ float t=1.-clamp(d/r,0.,1.); return sqrt(max(0.,1.-t*t)); }
    void main(){ ivec2 i=ivec2(vP); int id=int(texelFetch(uL,i,0).r*255.+.5); vec4 z=texelFetch(uZ,ivec2(id,0),0); float grp=texelFetch(uZ,ivec2(id,1),0).w,d=distance(texelFetch(uD,i,0).xy,vP)/uS,d3=distance(texelFetch(uD3,i,0).xy,vP)/uS; float h=z.x+bev(d,z.y)*z.y*.34; if(grp>.5) h+=bev(d3,110.)*30.+4.; h+=uUseDep*(texture(uDep,vP/uR).r-.5)*(grp>.5?150.:46.); o=vec4(vec3(h*.01),1); }`),
   clayHeight: F(`uniform sampler2D uD,uD2,uD3,uL,uT,uA,uB,uE,uBig; uniform sampler2D uZ; uniform float uPrint;
-   vec2 flow(vec2 p){ vec4 j=texture(uE,p/uR); float a=.5*atan(2.*j.z,j.x-j.y)+1.5707963; return vec2(cos(a),sin(a)); }
+   vec2 flow(vec2 p){ vec4 j=texture(uE,p/uR); float a=.5*at2(2.*j.z,j.x-j.y)+1.5707963; return vec2(cos(a),sin(a)); }
    float bev(float d,float r){ float t=1.-clamp(d/r,0.,1.); return sqrt(max(0.,1.-t*t)); }
    void main(){ ivec2 i=ivec2(vP); vec4 t=texelFetch(uL,i,0); int id=int(t.r*255.+.5); vec4 z=texelFetch(uZ,ivec2(id,0),0); vec2 p=vP/uS; float d=distance(texelFetch(uD,i,0).xy,vP)/uS,d2=distance(texelFetch(uD2,i,0).xy,vP)/uS;
     float d3=distance(texelFetch(uD3,i,0).xy,vP)/uS; float grp=texelFetch(uZ,ivec2(id,1),0).w; float big=z.y; float h=texelFetch(uBig,i,0).r*100.+bev(d,min(9.,big))*5.5; h+=(bev(d2,5.)-1.)*1.7*z.w;                    // slab, belly, inlaid pieces

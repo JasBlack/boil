@@ -5,6 +5,8 @@ float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fra
 vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return .5*vn(p)+.27*vn(p*2.03+7.1)+.15*vn(p*4.1+3.7)+.08*vn(p*8.3+1.3); }
+// The direction of a slope. Where the picture is completely flat there is none, and some graphics cards (Macs) answer atan(0,0) with 'not a number', which then spreads as black blots.
+float at2(float y,float x){ return abs(x)+abs(y)<1e-12?0.:atan(y,x); }
 float lum(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
 int idAt(sampler2D t, vec2 p){ return int(texelFetch(t,ivec2(clamp(p,vec2(0),uR-1.)),0).r*255.+.5); }
 `;
@@ -12,8 +14,10 @@ export const VS = HEAD + `out vec2 vP; void main(){ vec2 q=vec2((gl_VertexID<<1)
 const F = b => HEAD + `in vec2 vP; out vec4 o;\n` + b;
 // The wobble of one drawing. Where the noise starts, how it is turned, how coarse and how strong it is are new random numbers for every drawing
 // (uWA start of the two noises, uWB turn and coarseness, uWC strengths, uSheet how the paper lay), so no two drawings share a pattern. uMove: each part is also put down a little off.
-export const WARP = `uniform float uWob; uniform int uNB; uniform vec4 uBump[16]; uniform vec2 uMove[16]; uniform vec4 uWA,uWB; uniform vec2 uWC; uniform vec3 uSheet;
-vec2 warp(vec2 p){ vec2 q=p/uS; q=vec2(q.x*uWB.x-q.y*uWB.y,q.x*uWB.y+q.y*uWB.x); vec2 a=vec2(fbm(q*uWB.z+uWA.xy),fbm(q*uWB.z+uWA.zw))-.5, b=vec2(vn(q*uWB.w+uWA.zy),vn(q*uWB.w+uWA.xw))-.5;
+export const WARP = `uniform float uWob; uniform int uNB; uniform vec4 uBump[16]; uniform vec2 uMove[16]; uniform vec4 uWA,uWB; uniform vec2 uWC; uniform vec3 uSheet; uniform vec4 uSway;
+// the slow movement of a still picture: uSway = cos and sin of the place in the loop, how far, which field. It comes back to where it began.
+vec2 sway(vec2 p){ if(uSway.z<=0.) return p; vec2 c=(p-uR*.5)/uS,q=c*.0046+uSway.w; vec2 a=vec2(vn(q),vn(q+31.7))-.5,b=vec2(vn(q+77.1),vn(q+11.9))-.5,e=vec2(vn(q*1.9+5.3),vn(q*1.9+49.))-.5; float tw=2.*uSway.x*uSway.y,t=uSway.z; vec2 d=(a*uSway.x+b*uSway.y)*44.+e*tw*20.+vec2(-c.y,c.x)*.012*uSway.y; return p+(d*t-c*.055*t)*uS; }
+vec2 warp(vec2 p){ p=sway(p); vec2 q=p/uS; q=vec2(q.x*uWB.x-q.y*uWB.y,q.x*uWB.y+q.y*uWB.x); vec2 a=vec2(fbm(q*uWB.z+uWA.xy),fbm(q*uWB.z+uWA.zw))-.5, b=vec2(vn(q*uWB.w+uWA.zy),vn(q*uWB.w+uWA.xw))-.5;
  vec2 c=(p-uR*.5)/uS; vec2 d=(a*uWC.x+b*uWC.y+uSheet.xy+vec2(-c.y,c.x)*uSheet.z)*uWob*uS; for(int i=0;i<uNB;i++){ vec2 v=p-uBump[i].xy; float k=exp(-dot(v,v)/(uBump[i].z*uBump[i].z)); d-=v*k*uBump[i].w+uMove[i]*k; } return p+d; }`;
 export const warpPhoto = F(WARP + `uniform sampler2D uA; void main(){ o=texture(uA,warp(vP)/uR); }`);
 // region ids with a small majority vote, which rounds off jagged corners the way a hand does
@@ -29,7 +33,7 @@ export const tone = F(`uniform sampler2D uA,uB,uL,uT; void main(){ int id=idAt(u
 export const tensor = F(`uniform sampler2D uA; float L(vec2 d){ return lum(texture(uA,(vP+d*uS)/uR).rgb); } void main(){ float a=L(vec2(-1,-1)),b=L(vec2(0,-1)),c=L(vec2(1,-1)),d=L(vec2(-1,0)),e=L(vec2(1,0)),f=L(vec2(-1,1)),g=L(vec2(0,1)),h=L(vec2(1,1));
  float x=(c+2.*e+h-a-2.*d-f)*.25,y=(f+2.*g+h-a-2.*b-c)*.25; o=vec4(x*x,y*y,x*y,sqrt(x*x+y*y)); }`);
 export const blur = F(`uniform sampler2D uA; uniform vec2 uD; void main(){ vec4 s=vec4(0); float w=0.; for(int i=-7;i<=7;i++){ float g=exp(-float(i*i)/18.); s+=texture(uA,(vP+uD*float(i))/uR)*g; w+=g; } o=s/w; }`);
-const FLOW = `uniform sampler2D uE; vec2 flow(vec2 p){ vec4 j=texture(uE,p/uR); float a=.5*atan(2.*j.z,j.x-j.y)+1.5707963; return vec2(cos(a),sin(a)); } float coh(vec2 p){ vec4 j=texture(uE,p/uR); return sqrt((j.x-j.y)*(j.x-j.y)+4.*j.z*j.z)/(j.x+j.y+2e-4); }`;
+const FLOW = `uniform sampler2D uE; vec2 flow(vec2 p){ vec4 j=texture(uE,p/uR); float a=.5*at2(2.*j.z,j.x-j.y)+1.5707963; return vec2(cos(a),sin(a)); } float coh(vec2 p){ vec4 j=texture(uE,p/uR); return sqrt((j.x-j.y)*(j.x-j.y)+4.*j.z*j.z)/(j.x+j.y+2e-4); }`;
 export const dog = F(FLOW + `uniform sampler2D uA; uniform float uSig; void main(){ vec2 t=flow(vP),n=vec2(-t.y,t.x); float a=0.,b=0.,wa=0.,wb=0.; for(int i=-8;i<=8;i++){ float x=float(i)*uSig*.45; float l=lum(texture(uA,(vP+n*x)/uR).rgb); float g=exp(-x*x/(2.*uSig*uSig)),h=exp(-x*x/(2.*uSig*uSig*2.56)); a+=l*g;wa+=g;b+=l*h;wb+=h; } o=vec4(b/wb-a/wa+.5,0,0,1); }`);
 // lines: dark ridges in the photo followed along the form, plus some of the borders between regions
 export const lines = F(FLOW + `uniform sampler2D uA,uL,uT; uniform float uGain,uBorder,uEps; void main(){ float s=0.,w=0.; for(float dir=-1.;dir<2.;dir+=2.){ vec2 p=vP,t=flow(p)*dir; for(int i=0;i<9;i++){ float g=exp(-float(i*i)/22.); s+=(texture(uA,p/uR).r-.5)*g; w+=g; vec2 q=flow(p); if(dot(q,t)<0.) q=-q; t=q; p+=t*1.2*uS; } }

@@ -1,11 +1,11 @@
 // Graphite on paper. The lead only touches the tops of the grain, so layers build up tone without ever filling the pits; a stump rubs some of it in, an eraser takes some of it off.
-import { MEDIA } from './engine.js'; import { F, RFS, Draw, clamp, mix, ss, smooth, resample } from './look_draw.js';
+import { MEDIA } from './engine.js'; import { F, RFS, Draw, clamp, mix, ss, smooth, resample } from './look_draw.js'; import { See, RUB } from './look_see.js';
 export const LEAD = RFS(`uniform float uGrain,uHard,uAlpha,uEdge,uStreak;
  void main(){ float hw=vG.y,d=abs(vG.x); float e=smoothstep(-.7,.7,hw-d); if(e<=0.) discard; float v=d/max(hw,.5),sd=vH.y*97.; vec4 s=texelFetch(uSheet,ivec2(vP),0);
   float pr=vH.x*(.86+.28*vn(vec2(vG.z*.11,sd)))*(1.-uEdge*v*v)+uStreak*(.6*vn(vec2(vG.x/uS*1.1+sd,vG.z*.045))+.4*vn(vec2(vG.x/uS*2.3+sd*3.,vG.z*.03))-.5);          // the hand trembles, the lead has facets
   float a=smoothstep(-uHard,uHard,pr-(1.-s.r)*uGrain-.04)*e*uAlpha*min(1.,vH.x*3.); o=vec4(mix(vec3(1),vC.rgb,a),1); }`);
 const LIFT = RFS(`void main(){ float hw=vG.y,v=clamp(abs(vG.x)/hw,0.,1.),sd=vH.y*97.; float a=(1.-v*v)*vH.x*(.5+.7*vn(vec2(vG.x/uS*.5+sd,vG.z*.04))); a*=.65+.5*texelFetch(uSheet,ivec2(vP),0).r; o=vec4(vec3(clamp(a,0.,1.)),1); }`);
-const SH = {
+const SH = { peRubIn: RUB,
   // stump: graphite is dragged along the rubbing direction and pushed into the pits. uM: how much was rubbed
   peRub: F(`uniform sampler2D uA,uB,uSheet; uniform vec2 uD; uniform float uAmt; void main(){ vec3 c=texelFetch(uA,ivec2(vP),0).rgb; vec4 t=texelFetch(uSheet,ivec2(vP),0); vec2 n=vec2(-uD.y,uD.x); vec3 s=vec3(0); float w=0.; for(int i=-7;i<=7;i++) for(int j=-1;j<=1;j++){ float g=exp(-float(i*i)/22.-float(j*j)*.7); s+=texture(uA,(vP+uD*float(i)*1.7*uS+n*float(j)*1.8*uS)/uR).rgb*g; w+=g; } s/=w; s=mix(s,c,.12+.16*t.r); o=vec4(mix(c,s,uAmt),1); }`),
   // the scan: paper lit from the upper left so the grain shows, graphite with a dull shine where it is laid on thick
@@ -13,8 +13,9 @@ const SH = {
    c=mix(uDark,vec3(1),c); float sh=smoothstep(.45,.12,l); c+=sh*(.045+.025*r+.02*(t.b-.5))*vec3(.96,.98,1.05); c=p*c; c+=(h1(vP+uSeed*999.)-.5)*.012; o=vec4(c,1); }`),
 };
 const PEN = { uGrain: .78, uHard: .3, uAlpha: .8, uEdge: .5, uStreak: .18 };
-MEDIA.graphite = (P, c) => { P.add(SH); const D = new Draw(P, c), t = performance.now(), st = c.style; D.clear(P.target('art')); D.pen = (u) => D.lay(P.T.art, 'peLead', LEAD, { ...PEN, ...(st.pen || {}), ...u });
+MEDIA.graphite = (P, c) => { P.add(SH); const t = performance.now(), st = c.style, D = new (st.see ? See : Draw)(P, c); D.clear(P.target('art')); D.pen = (u) => D.lay(P.T.art, 'peLead', LEAD, { ...PEN, ...(st.pen || {}), ...u });
   D.lift = () => D.lay(P.T.art, 'peLift', LIFT, {}, 'lift'); D.rub = (amt, ang) => { P.pass('peRub', P.target('art2'), { uA: P.T.art, uB: P.T.art, uSheet: P.T.sheet, uD: [Math.cos(ang), Math.sin(ang)], uAmt: amt }); P.swap('art', 'art2'); };
+  if (st.see) { const plan = D.tex(D.D); D.rubIn = (amt, ang) => { P.pass('peRubIn', P.target('art2'), { uA: P.T.art, uP: plan, uSheet: P.T.sheet, uD: [Math.cos(ang), Math.sin(ang)], uAmt: amt }); P.swap('art', 'art2'); }; }
   st.plan(D, c, P); D.end(); P.pass('peScan', P.target('out'), { uA: P.T.art, uSheet: P.T.sheet, uPaper: st.paper.map(v => v / 255), uDark: st.dark.map(v => v / 255), uTex: st.tex }); P.drawStats = [D.laid, Math.round(performance.now() - t)]; };
 
 /* outline strokes with pressure: heavy on the shadow side, thin or missing in the light */
@@ -43,17 +44,20 @@ export const PENCIL_TONE = { ...BASE, paper: [247, 244, 236], dark: [42, 42, 47]
       for (const f of fs) if (!isH(f.id) || f.s > .5) D.add(f.p, { w: (1 + 1.6 * f.s) * D.line, q: .4 + .6 * f.s, wob: .4, tin: 10, tout: 22, fadeEnds: 1, col: G }); D.pen({ uAlpha: .8, uGrain: .5, uHard: .26 }); }
     head(D, { col: G, w: 1 }); D.pen({ uAlpha: .95, uGrain: .45, uHard: .24 }); } };
 
-/* ---- 6B on rough paper: a few broad sweeps with the side of the lead, rubbed with a finger, and soft black lines */
-export const PENCIL_SOFT = { ...BASE, paper: [244, 239, 227], dark: [22, 22, 25], ink: [44, 44, 49], tex: [.018, .035, .02], pen: { uGrain: .7, uHard: .3 }, tooth: [.85, 1, .62, 0], round: 2, simplify: 1.4, key: .36, flatten: .55, mass: 14, soft: 2.4, hand: -.8,
-  plan(D, c) { const { R, grp, fig } = D, G = c.style.ink, h = c.style.hand + (R() - .5) * .12, B = ground(D, .12, .85).map((v, i) => grp[D.id[i]] === 'skin' ? v * .78 : v), nh = q => grp[q] !== 'hair', isH = q => grp[q] === 'hair', _ = [.62, .34].forEach(lv => D.calm(B, lv, (q, r) => ({ face: r.area < .008 ? .6 : .08, leg: .3 }[D.kind[q]] ?? (grp[q] === 'cloth' ? .045 : 0)))), sz = sizeOf(D), b0 = { val: B, ang: h, form: formOf(D), scale: q => Math.min(1, sz(q) * 1.15), col: G, ok: nh }; D.hairFlow(); const hair = { val: B, ok: isH, ang: i => D.hairAng(i), col: G, tin: 10, tout: 30, floor: .4, fadeEnds: 1 };
-    D.cs = D.outlines({ soft: 3.4 }); const fs = D.folds({ hi: .42, min: 20, ok: (q, i) => grp[q] !== 'veg' && grp[q] !== 'sky' && D.near[i] > .3 });
-    D.patches({ ...b0, sp: 13, len: 130, size: 6, wid: 19, lo: .18, pr: up(.18, .3, .62), turn: .35, bow: .9, floor: .85, tin: 2, tout: 8, form: q => grp[q] === 'cloth' ? .8 : .2 }); D.follow({ ...hair, sp: 13, len: 120, w: 12, keep: v => .3 + v, pr: up(.15, .3, .7) }); D.pen({ uAlpha: .5, uEdge: .1 }); D.rub(.8, h + .4);
-    D.patches({ ...b0, sp: 10, len: 96, size: 6, wid: 14, lo: .36, ok: (q, i, v) => nh(q) && (D.kind[q] !== 'face' || v > .5), ang: h + .2, pr: up(.36, .3, .72), turn: .4, bow: .9, floor: .85, tin: 2, tout: 8 }); D.follow({ ...hair, sp: 11, len: 100, w: 8, keep: v => ss(.2, .7, v), pr: up(.25, .36, .9) }); D.pen({ uAlpha: .72, uEdge: .1, uStreak: .55 });
-    D.patches({ ...b0, sp: 6, len: 54, size: 7, wid: 7, lo: .66, pr: up(.66, .36, .95), turn: .4, bow: .6, floor: .7 }); D.follow({ ...hair, sp: 9, len: 100, w: 2.6, keep: v => .25 + .7 * v, pr: up(.1, .5, 1) }); D.pen({ uAlpha: .85, uStreak: .4 }); D.follow({ ...hair, sp: 22, len: 90, w: 4.5, keep: v => 1.1 - ss(.4, .95, v), pr: () => .8, tin: 20, tout: 30 }); D.lift();
-    if (D.line > .03) { lines(D, { min: 18, weight: (l, con, bg, nr) => bg ? (nr > .35 && con > .07 ? .3 : 0) : (l.sil ? .9 : .6) * (.4 + 2.4 * con) * (con < .045 && R() < .6 ? 0 : 1), draw: (p, w, dk) => { D.add(p, { w: (t, i) => D.line * (1.9 + 3.6 * dk(i)) * (.55 + .8 * w), q: (t, i) => .34 + .55 * w * (.4 + dk(i)), wob: .9, ext: 8, tin: 18, tout: 40, fadeEnds: 1, col: G }); if (R() < .35 && w > .4) D.add(p, { w: 1.6 * D.line, q: .45, off: 2.4, wob: 1.2, ext: 16, tin: 14, tout: 30, fadeEnds: 1, col: G }); } });
-      behind(D, { draw: p => D.add(p, { w: 2.6 * D.line, q: .42, off: 1, wob: 1.2, ext: 10, tin: 14, tout: 40, fadeEnds: 1, col: G }) });
+/* ---- 6B on rough paper: broad sweeps with the side of the lead over everything that is not paper white, rubbed with a finger, darker layers for darker shapes, and soft black lines */
+export const PENCIL_SOFT = { ...BASE, paper: [244, 239, 227], dark: [22, 22, 25], ink: [44, 44, 49], tex: [.018, .035, .02], see: 1, pen: { uGrain: .7, uHard: .3 }, tooth: [.85, 1, .62, 0], round: 1.6, simplify: .9, key: .36, flatten: .55, mass: 14, soft: 2.4, hand: -.8,
+  plan(D, c) { const { R, grp, id } = D, V = D.D, G = c.style.ink, h = c.style.hand + (R() - .5) * .12, isH = q => grp[q] === 'hair', nh = i => grp[id[i]] !== 'hair', lean = i => h + clamp((D.f1[i] * .7 + D.f2[i] * .6) / 60, -1, 1) * .42;   // the wrist turns with the colour: two shapes of one grey still part
+    const b0 = { col: G, ok: nh, ang: lean, form: i => ({ cloth: .7, skin: .3 })[grp[id[i]]] ?? .15 }; D.hairFlow(); const hair = { val: V, ok: isH, ang: i => D.hairAng(i), col: G, tin: 10, tout: 30, floor: .4, fadeEnds: 1 };
+    D.hatch({ ...b0, sp: 12, len: 120, size: 6, wid: 17, lo: .05, pr: v => .12 + .44 * v, turn: .3, bow: .8, floor: .85, tin: 2, tout: 6 }); D.follow({ ...hair, sp: 13, len: 120, w: 12 * D.mark, keep: v => .3 + v, pr: up(.05, .2, .7) }); D.pen({ uAlpha: .5, uEdge: .1 }); D.rubIn(.8, h + .4);
+    D.hatch({ ...b0, sp: 8.5, len: 84, size: 8, wid: 5.6, lo: .1, ang: i => lean(i) + .16, pr: v => .02 + .75 * v, turn: .3, bow: .7, floor: .7, tin: 3, tout: 14 }); D.follow({ ...hair, sp: 11, len: 100, w: 8 * D.mark, keep: v => ss(.2, .7, v), pr: up(.25, .36, .9) }); D.pen({ uAlpha: .6, uEdge: .2, uStreak: .4, uGrain: .62 });
+    D.hatch({ ...b0, sp: 7, len: 64, size: 8, wid: 7, lo: .42, ang: i => lean(i) - .06, pr: up(.36, .24, .8), turn: .26, bow: .6, floor: .7, tin: 3, tout: 10 }); D.follow({ ...hair, sp: 9, len: 100, w: 2.6 * D.mark, keep: v => .25 + .7 * v, pr: up(.1, .5, 1) }); D.pen({ uAlpha: .62, uStreak: .5, uGrain: .64 });
+    D.hatch({ ...b0, sp: 6, len: 44, size: 8, wid: 5, lo: .76, ang: i => lean(i) + .1, pr: up(.68, .24, .95), turn: .3, bow: .5, floor: .7, tin: 3, tout: 10 }); D.pen({ uAlpha: .66, uStreak: .4 }); D.follow({ ...hair, sp: 22, len: 90, w: 4.5 * D.mark, keep: v => 1.1 - ss(.4, .95, v), pr: () => .8, tin: 20, tout: 30 }); D.lift();
+    D.firm({ ok: i => nh(i) && !(D.face.length && D.kind[id[i]] === 'face'), lo: .12, w: (i, e) => 2.6 + 1.6 * e, pr: (v, e) => .12 + .42 * v + .16 * e, keep: e => .55 + e, len: 80, col: G }); D.pen({ uAlpha: .6, uGrain: .64 });
+    if (D.line > .03) { D.cs = D.people ? D.outlines({ soft: 3.4 }).filter(l => D.fig[l.a] || D.fig[l.b]) : []; const fs = D.people ? D.folds({ hi: .42, min: 20, ok: q => D.fig[q] }) : [];
+      lines(D, { min: 18, weight: (l, con) => (l.sil ? .9 : .6) * (.4 + 2.4 * con) * (con < .045 && R() < .6 ? 0 : 1), draw: (p, w, dk) => { D.add(p, { w: (t, i) => D.line * (1.9 + 3.6 * dk(i)) * (.55 + .8 * w), q: (t, i) => .34 + .55 * w * (.4 + dk(i)), wob: .9, ext: 8, tin: 18, tout: 40, fadeEnds: 1, col: G }); if (R() < .35 && w > .4) D.add(p, { w: 1.6 * D.line, q: .45, off: 2.4, wob: 1.2, ext: 16, tin: 14, tout: 30, fadeEnds: 1, col: G }); } });
+      D.firm({ ok: i => !D.fig[id[i]], lo: .05, rim: .7, sp: 9, min: D.flat ? 12 : 30, len: 150, w: (i, e) => (1.2 + 1.8 * e) * D.line, pr: (v, e) => .3 + .3 * v + .3 * e, keep: (e, i) => (D.flat ? 1.5 : .7) * e - .15, wob: .8, col: G });
       for (const f of fs) if (!isH(f.id) || f.s > .5) D.add(f.p, { w: (1.4 + 2.6 * f.s) * D.line, q: .36 + .5 * f.s, wob: .5, tin: 12, tout: 30, fadeEnds: 1, col: G }); D.pen({ uAlpha: .88, uGrain: .6, uHard: .24 }); }
-    head(D, { col: G, w: 1.3, lip: .34 }); D.pen({ uAlpha: .92, uGrain: .52, uHard: .24 }); } };
+    head(D, { col: G, w: 1.45, lip: .4 }); D.pen({ uAlpha: .95, uGrain: .46, uHard: .24 }); } };
 
 /* ---- an animator's rough: blue under-drawing that searches for the form, red for the shadows, then one dark clean-up line */
 export const PENCIL_ROUGH = { ...BASE, paper: [250, 248, 241], dark: [26, 26, 32], ink: [46, 46, 54], blue: [112, 164, 222], red: [232, 116, 96], tex: [.006, .018, .012], tooth: [1.1, 1, .5, 0], round: 2, simplify: 1.2, key: .38, flatten: .5, mass: 16, soft: 2.4, hand: -.9,

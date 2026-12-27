@@ -1,7 +1,7 @@
 // Clips, the sequence made from them, and everything that is worked out per frame (person matte, regions, faces). No DOM here.
 import { W, H, makeCanvas } from './util.js';
 import { cameraAt } from './match.js';
-import { openVideo, estimateFps, extractFrames, coverRect } from './video-io.js';
+import { openVideo, estimateFps, extractFrames, coverRect, isPicture, openPicture, pictureFrame } from './video-io.js';
 
 /** Small lossless packing for mattes and region maps: a frame of 0.9 MB becomes roughly 10 to 30 KB. */
 export async function pack(u8) { if (typeof CompressionStream === 'undefined') return { raw: u8.slice() }; return { z: await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'))).blob() }; }
@@ -11,10 +11,13 @@ class Lru { constructor(n, drop) { this.n = n; this.m = new Map(); this.drop = d
 
 let nextId = 1;
 export class Clip {
-  constructor(file) { this.id = nextId++; this.file = file; this.name = (file.name || 'clip').replace(/\.[^.]+$/, ''); this.blobs = []; this.fps = 24; this.mattes = null; this.an = new Map(); this.quick = new Map(); this.bitmaps = new Lru(24, (p) => p.then((b) => b?.close?.())); this.thumb = null; this.match = null; }
-  get count() { return this.blobs.length; } get duration() { return this.count / this.fps; }
+  constructor(file) { this.id = nextId++; this.file = file; this.name = (file.name || 'clip').replace(/\.[^.]+$/, ''); this.blobs = []; this.fps = 24; this.mattes = null; this.an = new Map(); this.quick = new Map(); this.bitmaps = new Lru(24, (p) => p.then((b) => b?.close?.())); this.thumb = null; this.match = null; this.still = isPicture(file); this.move = 0; }
+  get count() { return this.blobs.length; }
+  /** A still picture is one frame that lasts as long as its loop. It is read once; the movement is made while drawing. */
+  get duration() { return this.still ? this.len : this.count / this.fps; }
   async load({ length, start = 0, onProgress, cancel }) {
-    const v = await openVideo(this.file); try { this.srcW = v.width; this.srcH = v.height; this.srcDuration = v.duration; this.srcFps ||= await estimateFps(v.video); const r = await extractFrames(v.video, { start, length, srcFps: this.srcFps, onProgress, cancel }); this.blobs = r.blobs; this.fps = r.fps; } finally { v.close(); }
+    if (this.still) { const p = await openPicture(this.file); try { this.srcW = p.width; this.srcH = p.height; this.blobs = [await pictureFrame(p)]; } finally { p.close(); } }
+    else { const v = await openVideo(this.file); try { this.srcW = v.width; this.srcH = v.height; this.srcDuration = v.duration; this.srcFps ||= await estimateFps(v.video); const r = await extractFrames(v.video, { start, length, srcFps: this.srcFps, onProgress, cancel }); this.blobs = r.blobs; this.fps = r.fps; } finally { v.close(); } }
     this.bitmaps.clear(); this.mattes = null; this.an.clear(); this.quick.clear(); this.match = null; this.rev = (this.rev || 0) + 1; this.w = W; this.h = H; const c = makeCanvas(224, 132), b = await this.bitmap(Math.floor(this.count / 3)), [sx, sy, sw, sh] = coverRect(b.width, b.height, 224, 132); c.getContext('2d').drawImage(b, sx, sy, sw, sh, 0, 0, 224, 132); this.thumb = URL.createObjectURL(await c.convertToBlob({ type: 'image/jpeg', quality: .8 }));
   }
   bitmap(i) { i = Math.max(0, Math.min(this.count - 1, i)); let p = this.bitmaps.get(i); if (!p) { p = createImageBitmap(this.blobs[i]); this.bitmaps.set(i, p); } return p; }

@@ -11,6 +11,10 @@ Part of the JAS.BLACK tool family. Static site, no build step, ES modules. Pushi
 - Selections: `js/selection.js` (tools, layers, panel), `engine/select.js` (mask shaders), `js/track.js` (smart select), `js/motion.js` (what moves, painted areas that follow). `sel.showing` puts the plain video with the selection in green on the stage in place of the drawing; `sel.quiet` keeps that out of renders and saved pictures.
 - `js/legs.js` runs after both finders: under the top, what looks like the person's face colour is leg, the rest is shorts. It acts only when there is a clean hem line. Check it on a clip with bare legs and on one with beige clothes when you change it.
 - Looks must hold together from drawing to drawing: check six drawings in a row, with colours held. `hold` in `STYLES` sets how long a look keeps its colours when it is chosen.
+- `engine/patches.js`: in illustrations and animation every flat colour is a piece of its own, known by its colour from drawing to drawing. Photographs score below the limit and keep the pieces of the region finder; measure both kinds when you change it.
+- Shaders: Macs answer `atan(0,0)`, `normalize(vec2(0))`, `pow` of a negative and `smoothstep` with equal edges with 'not a number', and one such pixel spreads as black blots. Use `at2(y, x)` from `glsl.js`.
+- A still picture is a `Clip` with one frame and a length. It is read once; `uSway` in the WARP shader moves picture, labels and mask together, and comes back to the start of the loop.
+- A frame needs at most two looks: `compose` gets a `look` for the whole and one for each side of the selection.
 - `media/looks.webp` is one square per look, in the order of `STYLES`. Add a square when a look is added.
 - The Content-Security-Policy in `index.html` (and `serve.py`) allows jas.black and Kit for the sign-up and nothing else. Keep it that way.
 - Footer keys must match the real shortcuts. Bump the version in `index.html` (`.brand-ver` and every `?v=`) together.

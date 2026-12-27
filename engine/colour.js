@@ -51,11 +51,11 @@ export function cast(regions, opts = {}) {
   if (allow) names.forEach(k => box.add(k)); else { box.add('ink'); take(['navy', 'deepsea', 'forest', 'plum', 'maroon'], 1 + (R() < .5)); take(['teal', 'blue', 'sea', 'sky', 'mint', 'violet', 'lime', 'peri'], 2); take(['red', 'coral', 'orange', 'brick'], 1 + (R() < .5)); take(['amber', 'yellow', 'straw', 'peach'], 1 + (R() < .5)); take(['cream', 'paper', 'white'], 1); }
   const own = {}; for (const g of ['skin', 'hair']) own[g] = !!allow && Object.keys(CAST[g]).some(k => allow.has(k));   // a chosen palette still keeps skin on its skin colours when it has any
   const Ls = regions.map(r => r.L).sort((a, b) => a - b), q = p => Ls[Math.min(Ls.length - 1, Math.floor(p * Ls.length))] ?? 50, lo = Math.min(q(.1), 30), hi = Math.max(q(.9), 65);
-  const order = [...regions].sort((a, b) => (GROUP[b.kind] === 'skin') - (GROUP[a.kind] === 'skin') || b.area - a.area), done = new Map(), kept = opts.memory ? recall(opts.memory, regions) : new Map(); const skinOf = new Map(); let nobare = 0;
+  const order = [...regions].sort((a, b) => (GROUP[b.kind] === 'skin') - (GROUP[a.kind] === 'skin') || b.area - a.area), done = new Map(), kept = opts.memory ? recall(opts.memory, regions) : new Map(); const skinOf = new Map(), taken = new Map();
   for (const r of order) {
     // a small patch of a garment takes the colour of the garment it sits on
     if (GROUP[r.kind] === 'cloth' && r.area < .014) { let t = 0, n = 0, on = null; for (const k in r.adj) { t += r.adj[k]; const q = regions.find(z => z.id === +k); if (q && done.has(q.id) && GROUP[q.kind] === 'cloth' && (q.person ?? -1) === (r.person ?? -1) && q.area > r.area * 3 && r.adj[k] > n) { n = r.adj[k]; on = q; } } if (on && n > t * .3) { done.set(r.id, done.get(on.id)); continue; } }
-    const known = kept.get(r.id); if (known) { done.set(r.id, known); if (GROUP[r.kind] === 'skin' && r.person !== undefined && !skinOf.has(r.person)) skinOf.set(r.person, known); continue; }
+    const known = kept.get(r.id); if (known) { done.set(r.id, known); if (r.patch) taken.set(known.name, (taken.get(known.name) || 0) + 1); if (GROUP[r.kind] === 'skin' && r.person !== undefined && !skinOf.has(r.person)) skinOf.set(r.person, known); continue; }
     const g = GROUP[r.kind] || 'thing', table = CAST[g], want = 18 + 74 * Math.min(1, Math.max(0, (r.L - lo) / (hi - lo)));
     if (g === 'skin' && r.person !== undefined && skinOf.has(r.person)) { done.set(r.id, skinOf.get(r.person)); continue; }
     if (g === 'skin' && opts.trueSkin && r.rgb) { const o = natural(r, regions); done.set(r.id, o); if (r.person !== undefined) skinOf.set(r.person, o); continue; }
@@ -67,6 +67,7 @@ export function cast(regions, opts = {}) {
       s -= (1 - sh) * Math.sqrt((P[1] - r.lab[1] * 1.5) ** 2 + (P[2] - r.lab[2] * 1.5) ** 2) / 9;    // keep the photo's hue when shuffle is low
       let tot = 0; for (const n in r.adj) tot += r.adj[n];
       for (const n in r.adj) { const o = done.get(+n); if (!o) continue; const w = Math.min(1, 1.6 * r.adj[n] / tot + .15), D = Math.sqrt(d2(P, o.lab)), dl = Math.abs(P[0] - o.lab[0]); s -= w * (D < 38 ? (38 - D) / 9 : 0); if (g === 'skin' || o.g === 'skin') s -= w * (dl < 14 && D < 60 ? 1.6 : 0); }
+      if (r.patch) s -= 2.6 * (taken.get(k) || 0); // two colours of an illustration should not become one
       s += -Math.log(-Math.log(R() * .9998 + .0001)) * (.35 + .75 * sh) * (r.area < .004 ? .4 : 1);                              // Gumbel noise = weighted random pick
       if (s > bs) { bs = s; best = k; }
     }
@@ -75,13 +76,13 @@ export function cast(regions, opts = {}) {
     const deep = PLAB[best][0] > 40 || g === 'skin' ? (R() < .6 ? 'ink' : 'plum') : 'ink', acc = [...box].filter(k => Math.abs(PLAB[k][0] - PLAB[best][0]) < 45 && k !== best);
     const o = { name: best, g, lab: PLAB[best], base: PRGB[best], shadow: mixed || PRGB[sd], deep: PRGB[deep], light: PRGB[lt], accent: PRGB[acc[Math.floor(R() * acc.length)] || lt] };
     if (opts.calm && g !== 'skin') { const t = PLAB[best][0] > 60 ? .2 : .45; o.shadow = o.base.map((v, i) => v * .74 * (1 - t) + o.shadow[i] * t); } // one wool, one thread: the shade is the same colour, darker
-    done.set(r.id, o); if (g === 'skin' && r.person !== undefined) skinOf.set(r.person, o);
+    done.set(r.id, o); if (r.patch) taken.set(best, (taken.get(best) || 0) + 1); if (g === 'skin' && r.person !== undefined) skinOf.set(r.person, o);
   }
-  if (opts.memory) for (const r of regions) if (!kept.has(r.id)) opts.memory.push({ kind: r.kind, person: r.person, x: r.x, y: r.y, lab: r.lab, area: r.area, o: done.get(r.id) });
+  if (opts.memory) for (const r of regions) if (!kept.has(r.id)) opts.memory.push({ kind: r.kind, patch: r.patch, person: r.person, x: r.x, y: r.y, lab: r.lab, area: r.area, o: done.get(r.id) });
   return done;
 }
 // Colours that are held over several drawings: pair each piece with the one that was there before (same kind, near, similar in the photo), closest pairs first.
-function recall(mem, regions) { const pairs = [], used = new Set(), out = new Map(); for (const r of regions) for (const m of mem) { if (m.kind !== r.kind) continue; const d = Math.hypot(m.x - r.x, m.y - r.y) + Math.sqrt(d2(m.lab, r.lab)) / 110 + Math.abs(Math.log((m.area + 1e-3) / (r.area + 1e-3))) * .17 + ((m.person ?? -1) === (r.person ?? -1) ? 0 : .12); if (d < .42) pairs.push([d, r, m]); }
+function recall(mem, regions) { const pairs = [], used = new Set(), out = new Map(); for (const r of regions) for (const m of mem) { if (m.kind !== r.kind || !m.patch !== !r.patch) continue; const d = r.patch ? Math.sqrt(d2(m.lab, r.lab)) / 40 : Math.hypot(m.x - r.x, m.y - r.y) + Math.sqrt(d2(m.lab, r.lab)) / 110 + Math.abs(Math.log((m.area + 1e-3) / (r.area + 1e-3))) * .17 + ((m.person ?? -1) === (r.person ?? -1) ? 0 : .12); if (d < .42) pairs.push([d, r, m]); }
   pairs.sort((a, b) => a[0] - b[0]); for (const [, r, m] of pairs) if (!out.has(r.id) && !used.has(m)) { used.add(m); out.set(r.id, m.o); Object.assign(m, { x: r.x, y: r.y, lab: r.lab, area: r.area, person: r.person }); }
   for (const [, r, m] of pairs) if (!out.has(r.id)) out.set(r.id, m.o); return out; }
 // Skin in its own colour, lifted a little the way tinted clay looks.
