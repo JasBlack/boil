@@ -1,14 +1,15 @@
-// What the cut-out works on. The tools and layers are Mosh's: pick on the picture, stack selections, add, cut out or keep only.
+// What the cut-out works on. The tools and layers are Mosh's: pick on the picture, stack selections, add, take away or keep only what overlaps.
 // Everything is read from the video frame, not from the drawing, so a selection holds still while the drawing boils.
 import { W, H, makeCanvas, clamp, sleep } from './util.js';
 import { ObjectTracker } from './track.js';
 import { grey, flow, moving, follow } from './motion.js';
+import { whole } from './whole.js';
 
 const TOOLS = [['smart', 'smart select', 'Click a thing to select it. It is followed through the whole clip. Loads a model the first time (about 45 MB).'], ['pick', 'pick colour', 'Click a colour: everything in that colour is selected, all through the video. Click more shades to add them.'], ['wand', 'colour wand', 'Click to select the connected area of similar colour.'],
   ['person', 'person', 'People in every frame: all of them, or only face, hair, skin or clothes.'], ['scene', 'scene', 'Sky, ground, plants, water, buildings or objects.'], ['light', 'brightness', 'Select the light or the dark parts.'], ['motion', 'what moves', 'Select the parts that are moving.'],
   ['brush', 'brush', 'Paint the area. [ and ] change the size.'], ['lasso', 'lasso', 'Draw around the area.'], ['box', 'box', 'Drag a box.'], ['oval', 'oval', 'Drag an oval.']];
 const HINT = { smart: 'Click a thing. More clicks add to it, Alt-click takes parts away.', pick: 'Click a colour in the picture. Click again for more shades.', wand: 'Click an area. Alt-click removes.', brush: 'Paint on the picture. Alt erases.', lasso: 'Draw around something. Alt removes.', box: 'Drag a box. Alt removes.', oval: 'Drag an oval. Alt removes.' };
-const NAME = { colour: 'colour', light: 'brightness', motion: 'what moves', paint: 'painted', object: 'object' }, OPS = ['add', 'cut out', 'keep only'];
+const NAME = { colour: 'colour', light: 'brightness', motion: 'what moves', paint: 'painted', object: 'object' }, OPS = ['add', 'take away', 'overlap'], OPTIPS = ['Selects this as well', 'Removes this from the layers above it', 'Keeps only what is in this layer and in the layers above it'];
 const PEOPLE = ['person', 'face', 'hair', 'skin', 'clothes', 'background'], SCENE = ['sky', 'ground', 'plants', 'water', 'buildings', 'objects'];
 const KINDS = { face: ['face', 'glasses'], hair: ['hair'], skin: ['face', 'arm', 'hand', 'leg', 'skin'], clothes: ['top', 'dress', 'clothes', 'pants', 'skirt', 'shoe', 'scarf', 'belt', 'hat', 'bag'], sky: ['sky'], ground: ['ground', 'road', 'floor'], plants: ['veg', 'vegetation'], water: ['water'], buildings: ['building', 'wall'], objects: ['thing'] };
 const BASE = { on: true, op: 0, inv: false, grow: 0, soft: .12 }, EXTRA = { colour: { picks: [], tol: .07, fade: .035, shade: .55, tidy: .15 }, light: { lo: .6, hi: 1, fade: .06, tidy: .1 }, motion: { lo: 1.2, linger: 0, still: true, soft: .2 }, paint: { follow: true }, object: { pos: [], neg: [], soft: .08 }, part: { which: 'person' } };
@@ -38,13 +39,22 @@ export class Selection {
   /** Painted and clicked areas belong to one clip as it was cut then. */
   clipsChanged(clips) { const gone = this.layers.filter((p) => p.clip && (!clips.includes(p.clip) || p.clip.rev !== p.cut)); if (gone.length) { for (const p of gone) { p.dead = true; p.stop?.(); } this.layers = this.layers.filter((p) => !gone.includes(p)); if (!this.layers.length) this.person(); if (!this.layers.includes(this.sel)) this.sel = this.layers.at(-1); this.ui.toast('Painted and clicked selections were cleared, because their clip changed.'); this.rev++; } this.greys.clear(); this.flows.clear(); this.panel(); }
   redraw() { this.panel(); this.touch(); }
+  /** Put a layer in another place of the list. */
+  place(p, to) { const from = this.layers.indexOf(p); to = clamp(to, 0, this.layers.length - 1); if (from < 0 || from === to) return false; this.layers.splice(from, 1); this.layers.splice(to, 0, p); return true; }
+  /** Drag a row by its handle: the others make room, and the picture follows when it is let go. */
+  drag(row, grip, p) {
+    grip.onkeydown = (e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); if (!this.place(p, this.layers.indexOf(p) + d)) return; this.redraw(); this.ui.$('layers').children[this.layers.indexOf(p)]?.querySelector('.grip')?.focus(); };
+    grip.onpointerdown = (e) => { if (e.button || this.layers.length < 2) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); const rows = [...row.parentNode.children], from = this.layers.indexOf(p), y0 = e.clientY, step = rows[1].offsetTop - rows[0].offsetTop; let to = from; row.classList.add('lifted');
+      grip.onpointermove = (m) => { const d = clamp(m.clientY - y0, -from * step, (rows.length - 1 - from) * step); to = from + Math.round(d / step); rows.forEach((q, i) => { q.style.transform = q === row ? `translateY(${d}px)` : i > from && i <= to ? `translateY(${-step}px)` : i < from && i >= to ? `translateY(${step}px)` : ''; }); };
+      const end = (ok) => { grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; row.classList.remove('lifted'); if (ok && this.place(p, to)) { p.auto = false; this.sel = p; this.redraw(); } else this.panel(); }; grip.onpointerup = () => end(true); grip.onpointercancel = () => end(false); };
+  }
 
   // ---- masks for one moment ----
   async layersFor(m, w, h, fast) {
     const clip = m.at.shot.clip, i = m.at.frame, out = [], tf = m.tf, fit = (map) => map && this.ui.tfKey(tf) ? { data: this.ui.greyTo(map.data, map.w, map.h, w, h, tf), w, h } : map; let regions = null;
     for (const p of this.on) {
       if (p.kind === 'colour' || p.kind === 'light') { out.push(p); continue; } let map = null, rough = 0, inv = p.inv;
-      if (matteLike(p)) { const g = await this.ui.matteFor(m, w, h); if (g) map = { data: g, w, h }; if (p.which === 'background') inv = !inv; if (!g) return null; }
+      if (matteLike(p)) { let g = await this.ui.matteFor(m, w, h); if (g) { try { const a = await (fast || !this.ui.drawn() ? this.ui.quickAnalysis(m) : this.ui.analysis(m)); g = whole(g, w, h, a.labels instanceof Uint8Array ? a.labels : await this.ui.unpack(a.labels), a.w, a.h, a.regions); } catch (e) { if (e?.cancelled) throw e; /* then without the extra parts */ } map = { data: g, w, h }; } if (p.which === 'background') inv = !inv; if (!g) return null; }
       else if (p.kind === 'part') { const a = regions ||= await (fast ? this.ui.quickAnalysis(m) : this.ui.analysis(m)), l = a.labels instanceof Uint8Array ? a.labels : await this.ui.unpack(a.labels), yes = new Uint8Array(256), want = KINDS[p.which]; for (const r of a.regions) if (want.includes(r.kind)) yes[r.id] = 255; const g = new Uint8Array(l.length); for (let k = 0; k < g.length; k++) g[k] = yes[l[k]]; map = { data: g, w: a.w, h: a.h }; rough = a.q > 0 ? 1.8 : 3.2; }
       else if (p.kind === 'motion') map = fit(await this.motionAt(clip, i, p));
       else if (p.clip === clip) { if (p.kind === 'paint') map = fit(await this.paintAt(p, i)); else map = fit(this.nearest(p, i)); }
@@ -96,8 +106,8 @@ export class Selection {
     const knobs = $('sel-knobs'); knobs.replaceChildren(); if (this.tool === 'brush') slider(knobs, { id: 'brush', name: 'brush size', min: .01, max: .4, step: .005, value: .07, pct: 1 }, () => this.brush, (v) => { this.brush = v; }); if (this.tool === 'wand') slider(knobs, { id: 'wand', name: 'wand tolerance', min: .01, max: .6, step: .01, value: .14, pct: 1 }, () => this.wand, (v) => { this.wand = v; });
     $('sel-layers').hidden = !this.layers.length; $('layers').replaceChildren(...this.layers.map((p) => {
       const r = el('div', { className: 'layer' + (p === this.sel ? ' sel' : '') + (p.on ? ' live' : '') }), dot = el('button', { type: 'button', className: 'dot', title: 'On / off' }), n = el('button', { type: 'button', className: 'nm', textContent: p.kind === 'part' ? p.which : NAME[p.kind], title: 'Set up this layer' }), o = el('select'), x = el('button', { type: 'button', className: 'x', textContent: '\u00d7', title: 'Remove this layer' });
-      dot.setAttribute('aria-label', 'Layer on or off'); x.setAttribute('aria-label', 'Remove this layer'); o.setAttribute('aria-label', 'How this layer combines'); OPS.forEach((t, i) => o.append(el('option', { value: i, textContent: t }))); o.value = p.op; dot.onclick = () => { p.on = !p.on; this.redraw(); }; n.onclick = () => { this.sel = p; this.panel(); }; o.onchange = () => { p.op = +o.value; p.auto = false; this.touch(); }; x.onclick = () => this.remove(p);
-      r.append(dot, n); if (p.kind === 'colour') { const s = el('span', { className: 'sw' }); for (const c of p.picks.slice(0, 4)) { const i = el('i'); i.style.background = rgb(c); s.append(i); } r.append(s); } r.append(o, x); return r; }));
+      dot.setAttribute('aria-label', 'Layer on or off'); x.setAttribute('aria-label', 'Remove this layer'); o.setAttribute('aria-label', 'How this layer combines'); OPS.forEach((t, i) => o.append(el('option', { value: i, textContent: t, title: OPTIPS[i] }))); o.value = p.op; dot.onclick = () => { p.on = !p.on; this.redraw(); }; n.onclick = () => { this.sel = p; this.panel(); }; o.onchange = () => { p.op = +o.value; p.auto = false; this.touch(); }; x.onclick = () => this.remove(p);
+      if (this.layers.length > 1) { const grip = el('button', { type: 'button', className: 'grip', title: 'Drag to change the order (or arrow keys)' }); grip.setAttribute('aria-label', 'Move this layer'); this.drag(r, grip, p); r.append(grip); } r.append(dot, n); if (p.kind === 'colour') { const s = el('span', { className: 'sw' }); for (const c of p.picks.slice(0, 4)) { const i = el('i'); i.style.background = rgb(c); s.append(i); } r.append(s); } r.append(o, x); return r; }));
     const box = $('layer-set'); box.replaceChildren(); if (this.sel) this.settings(this.sel, box); this.stat();
   }
   settings(p, box) {
