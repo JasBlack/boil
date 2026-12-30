@@ -55,6 +55,8 @@ export function ramps(P, name, G, of) { const C = new Float32Array(256 * 5 * 4);
 export function dyes(c, sets, G, own) { const keys = Object.keys(sets[0]).filter((k) => k !== 'name'); if (c.opt.original) { const v = c.opt.original.vivid || 0, old = G.B.own || [], full = (q, l) => { const m = Math.max(...q), s = q.map((x) => Math.max(0, m - (m - x) * (1.9 + 1.4 * v))), k = l / Math.max(18, lumOf(s)); return s.map((x) => Math.min(250, x * k)); }, L = G.regs.filter((r) => r.area > .004 && !FEAT.has(r.kind)).map((r) => ({ c: r.rgb, n: r.area * (14 + sat(r.rgb)) })), got = [];
     for (let i = 0; i < 3; i++) { const val = (q) => got.length ? Math.sqrt(q.n) * Math.min(...got.map((p) => far(full(q.c, 110), full(p, 110)))) : q.n, b = [...L].sort((p, q) => val(q) - val(p))[0], h = old[i] && L.filter((q) => far(q.c, old[i]) < 40).sort((p, q) => val(q) - val(p))[0]; got.push(h && b && val(h) > val(b) * .4 ? old[i] : b ? b.c : [150, 90, 60]); } G.B.own = got; return own(got, full); }
   const k = c.opt.inks, s = k && keys.every((q) => /^#[0-9a-f]{6}$/i.test(k[q])) ? k : sets[0]; return Object.fromEntries(keys.map((q) => [q, rgb(s[q])])); }
+/** Lips stay red: the first of these dyes that is red enough, otherwise a madder of its own */
+export const lipOf = (...l) => l.find((c) => c[0] > 120 && c[0] > c[1] * 1.9 && c[0] > c[2] * 1.25) || [186, 52, 50];
 export const f1 = (c) => c.map((v) => v / 255), l1 = (c) => c.map((v) => (v / 255) ** 2.2);
 /** How far spray, knots and stitches follow the picture: calm warping, no pencil lines */
 export const CLOTH = { finish: false, paper: [240, 236, 226], ink: [30, 26, 34], round: 3, wobble: .3, simplify: 1.2, shuffle: .6, border: .3, lineGain: 26, lineEps: .02, dogSigma: 1.5 };
