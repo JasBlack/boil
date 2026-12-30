@@ -24,7 +24,7 @@ Use a recent Chrome or Edge. The drawing runs on the graphics chip through WebGL
 
 ## Using it
 
-Drop in videos or pictures, or press **demo**. Pick one of 17 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
+Drop in videos or pictures, or press **demo**. Pick one of 18 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
 Right-click any setting to put it back. The settings are remembered.
 
 **live / full**, next to the play key. Live plays straight away: a small, rough version from a faster region finder that makes itself smaller
@@ -38,7 +38,7 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 | Console tab | What is in it |
 |---|---|
 | draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the five looks that can do both), detail, wobble, outlines, mark size, reshape |
-| colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes |
+| colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes, and the inks of grain print |
 | cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers that add, take away or overlap; drag them to change the order. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
 
@@ -53,6 +53,8 @@ A **video** starts with its first 12 seconds. Press it under the source to use a
 Two looks can share one video: select a person, a colour or anything else, then give the selection or what is behind it a look of its own.
 
 Every look remembers its own **hold colours**. Riso and lino keep one set of inks for the whole clip; turn it down for colours that change.
+
+**Grain print** is a screen print in a few flat inks, with every tone made of sprayed grain. Its inks (sky, main, dark, accent, paper) are set in the colour tab, one by one or from a ready set. Videos in this look are saved with a higher bitrate, because fine grain turns to mush without it.
 
 The picture takes the shape of the first clip. Clips of another shape are cropped to fill it; **use its shape** in the source panel turns that round.
 

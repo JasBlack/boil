@@ -19,6 +19,7 @@ Part of the JAS.BLACK tool family. Static site, no build step, ES modules. Pushi
 - `pair()` in `look_plan.js` joins two layers for one pass. Looks swap layers, so it checks that they are still the same ones. A look must draw the same after any other look.
 - A still picture is a `Clip` with one frame and a length. It is read once; `uSway` in the WARP shader moves picture, labels and mask together, and comes back to the start of the loop. Pictures start calmer than videos: movement 15%, and a wobble of their own (`S.wobP`, .3).
 - A frame needs at most two looks: `compose` gets a `look` for the whole and one for each side of the selection.
+- `engine/look_grain.js` (grain print) takes no crayons: its inks come from `S.inks` (`opt.inks`), ready sets are in `INKS` there, and with video colours `own()` mixes them and keeps the choice between drawings. `spray` on the style gives a render the higher bitrate and shows the ink panel.
 - `media/looks.webp` is one square per look, in the order of `STYLES`. Add a square when a look is added.
 - The Content-Security-Policy in `index.html` (and `serve.py`) allows jas.black and Kit for the sign-up and nothing else. Keep it that way.
 - Footer keys must match the real shortcuts. Bump the version in `index.html` (`.brand-ver` and every `?v=`) together.
