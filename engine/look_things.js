@@ -16,7 +16,8 @@ const LIB = `uniform sampler2D uT,uZ,uDirT,uJ,uLab,uFw; uniform vec2 uDG;
  // cells: x distance to the nearest centre, y to the border, zw which cell
  vec4 cells(vec2 p,float jit){ vec2 i=floor(p),f=fract(p),b=vec2(0),bg=vec2(0); float d=9.; for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),r=g+.5+(h3(i+g).xy-.5)*jit-f; float q=dot(r,r); if(q<d){ d=q; b=r; bg=g; } } float e=9.; for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ vec2 g=bg+vec2(x,y),r=g+.5+(h3(i+g).xy-.5)*jit-f; vec2 v=r-b; if(dot(v,v)>1e-5) e=min(e,dot(.5*(b+r),v/length(v))); } return vec4(sqrt(d),e,i+bg); }
  float box(vec2 p,vec2 b,float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; } mat2 rot(float a){ float c=cos(a),s=sin(a); return mat2(c,-s,s,c); }
- vec3 fin(vec3 c,float vig){ vec2 q=gl_FragCoord.xy/uR-.5; c*=1.05-vig*dot(q,q); return pow(clamp(c,0.,1.),vec3(1./2.2))+(h1(gl_FragCoord.xy+uSeed*71.)-.5)*.014; }
+ uniform float uBare; // 1: the look fills only a part of the picture, so nothing belongs to the edge
+ vec3 fin(vec3 c,float vig){ vig*=1.-uBare; vec2 q=gl_FragCoord.xy/uR-.5; c*=1.05-vig*dot(q,q); return pow(clamp(c,0.,1.),vec3(1./2.2))+(h1(gl_FragCoord.xy+uSeed*71.)-.5)*.014; }
 `;
 export const F = (b) => HEAD + LIB + `in vec2 vP; out vec4 o;\n` + b;
 export const FEAT = new Set(['brow', 'lips', 'eye', 'iris', 'mouth', 'mark']), PEOPLE = new Set(['hair', 'face', 'arm', 'leg', 'hand', 'skin', 'top', 'dress', 'clothes', 'pants', 'skirt', 'shoe', 'bag', 'glasses', 'hat', 'scarf', 'belt', ...FEAT]);
@@ -43,7 +44,7 @@ export function prep(P, c) {
   for (const r of regs) { const g = hs[r.id]; r.grp = GROUP[r.kind] || 'thing'; r.man = PEOPLE.has(r.kind); r.isFace = r.kind === 'face' || FEAT.has(r.kind); r.cls = FEAT.has(r.kind) ? 6 : r.kind === 'water' ? 1.5 : { sky: 1, ground: 2, veg: 3, building: 4, cloth: 5, skin: 6, hair: 7 }[r.grp] ?? 4; if (!g) continue; const a = pct(g, .06), b = pct(g, .94), m = pct(g, .5), k = N(m); let mid = .12 + .76 * k, sp = Math.max(.4, (b - a) / (hi - lo) * 1.1);
     if (r.grp === 'skin') { mid = mix(k, .70, .82); sp = r.area < .015 ? .5 : .58; } else if (r.kind === 'hair') { mid = mix(k, .36, .5); sp = .72; } else if (r.kind === 'sky') { mid = .9; sp = .16; } else if (r.kind === 'veg') { mid = mix(k, .34, .5); sp = .75; } else if (FEAT.has(r.kind)) { const q = by[r.face], f = q ? (r.L + 4) / (q.L + 4) : .4; mid = clamp(.68 * f * f * (r.kind === 'eye' ? 1.25 : .8), .03, .95); sp = .2; }
     Zt.set([mid, Math.min(4.5, sp / Math.max(.06, b - a)), m, r.area], r.id * 4); r.mid = mid; Zt.set([r.cls, r.man ? 1 : 0, 0, FEAT.has(r.kind) ? 1 : r.kind === 'face' ? .3 : 0], 1024 + r.id * 4); }
-  const un = { uZ: data(P, 'thZ', 256, 2, Zt), uLab: c.label, uF: c.fine, uW: c.wide, uK: c.lines };
+  const un = { uBare: c.opt.bare === true ? 1 : 0, uZ: data(P, 'thZ', 256, 2, Zt), uLab: c.label, uF: c.fine, uW: c.wide, uK: c.lines };
   P.pass('thTone', P.target('th_t', true), un); const t8 = P.pass('copy', P.target('th_t8'), { uA: P.T.th_t }), tp = new Uint8Array(w * h * 4); rd(t8, tp); un.uT = P.T.th_t; un.uJ = near(P, un, 'thSeed', 'th_j');
   const pix = (x, y) => (Math.min(h - 1, Math.max(0, y * S | 0)) * w + Math.min(w - 1, Math.max(0, x * S | 0))) * 4, id = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : lb[pix(x, y)], T = (x, y) => tp[pix(x, y)] / 255, rgb = (x, y) => { const i = pix(x, y); return [px[i], px[i + 1], px[i + 2]]; };
   // people so small that scissors could not follow them stay part of what is behind
@@ -62,6 +63,8 @@ export function near(P, un, seed, name) { let a = P.pass(seed, P.target(name, tr
 export const blur = (P, src, out, r) => { P.pass('blur', P.target('th_tmp', true), { uA: src, uD: [r * P.S, 0] }); return P.pass('blur', P.target(out, true), { uA: P.T.th_tmp, uD: [0, r * P.S] }); };
 /** Features of a face stand out against their own surroundings, so the measure is the size of the face: how much darker a spot is than what is round it. */
 export const features = (P, G, fv) => { G.un.uFw = blur(P, G.un.uT, 'th_fw', Math.max(.6, fv / 110)); const e = []; for (const { f, v } of G.faces.slice(0, 4)) for (const [a, b] of [[33, 133], [362, 263]]) e.push((f[a][0] + f[b][0]) / 2, (f[a][1] + f[b][1]) / 2 - v * .03, v * .19); while (e.length < 24) e.push(-999, -999, 1); G.un.uEye = e; };
+/** How small the face is that a part belongs to: 1 where shell or strokes would be as big as the eyes, 0 for a face of 170 units and more. */
+export function smallFace(G, r) { const f = r.kind === 'face' ? r : G.by[r.face]; if (!f) return 0; const k = Math.max(G.W, G.H), x = f.x * k, y = f.y * k; let v = Math.sqrt(f.area * G.W * G.H) * 1.25, d = 1e9; for (const q of G.faces) { const e = Math.hypot(q.f[1][0] - x, q.f[1][1] - y); if (e < d && e < q.v * .6) { d = e; v = q.v; } } return clamp((170 - v) / 35); }
 /** Four numbers per part, for the shaders. */
 export const table = (P, name, regs, fn) => { const a = new Float32Array(256 * 4); for (const r of regs) a.set(fn(r), r.id * 4); return data(P, name, 256, 1, a); };
 /** Many small pieces, each along a line from a to b: [ax, ay, bx, by,  half width, r, g, b,  4 free numbers]. Drawn in the order given. */

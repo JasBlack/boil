@@ -2,7 +2,7 @@
 // Lengths are in units: 720 to the short side of the frame. Everything lies on lattices of the frame, never in an order drawn from the seed.
 import { HEAD } from './glsl.js'; import { GROUP } from './colour.js'; import { data } from './look_stitch.js';
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), lin = (v) => (clamp(v, 0, 255) / 255) ** 2.2, lin3 = (c) => c.map(lin);
-export const LIB = `uniform sampler2D uT,uZ,uJ,uLab; vec4 Z(int id,int r){ return texelFetch(uZ,ivec2(id,r),0); }
+export const LIB = `uniform sampler2D uT,uZ,uJ,uLab; uniform float uRim1; /* 1, or 0 when the look is on a person only and must not draw the edge of a picture */ vec4 Z(int id,int r){ return texelFetch(uZ,ivec2(id,r),0); }
  float tone(vec2 p){ return texture(uT,p/uR).r; }
  float edge(vec2 p){ return length(texture(uJ,p/uR).xy)/uS; }
  // cells: x distance to the nearest centre, y to the border, zw which cell. ph turns the centres slowly round their places
@@ -42,7 +42,7 @@ export function prep(P, c, o = {}) { P.add(SH); const gl = P.gl, { w, h, S } = P
   const Zt = new Float32Array(256 * 4 * 3); for (const r of regs) { const g = hs[r.id], grp = GROUP[r.kind] || 'thing', feat = FEAT.has(r.kind); r.grp = grp; r.cls = feat ? 6 : r.kind === 'water' ? 1.5 : r.kind === 'wall' ? 4.5 : CLS[grp] ?? 4; r.man = PEOPLE.has(r.kind); r.fv = r.man ? faceOf(r) : 200; if (!g) continue; const a = pct(g, .06), b = pct(g, .94), m = pct(g, .5), k = N(m); let mid = .12 + .76 * k, sp = Math.max(.4, (b - a) / (hi - lo) * 1.1);
     if (grp === 'skin') { mid = mix(k, .70, .82); sp = r.area < .015 ? .5 : .58; } else if (r.kind === 'hair') { mid = mix(k, .36, .5); sp = .72; } else if (r.kind === 'sky') { mid = .9; sp = .16; } else if (r.kind === 'veg') { mid = mix(k, .34, .5); sp = .75; } else if (feat) { const q = by[r.face], f = q ? (r.L + 4) / (q.L + 4) : .4; mid = clamp(.68 * f * f * (r.kind === 'lips' ? .8 : r.kind === 'eye' ? 2 : .8), r.kind === 'eye' ? .42 : .06, .95); sp = .2; }
     r.tone = mid; Zt.set([mid, Math.min(4.5, sp / Math.max(.06, b - a)), m, r.area], r.id * 4); Zt.set([r.cls, r.man ? 1 : 0, RANK[r.kind] ?? 4, feat ? 1 : 0], 1024 + r.id * 4); Zt.set([r.fv, r.man ? clamp(r.fv / 330, .2, .8) * .6 : .55, 0, r.kind === 'lips' ? 1 : r.kind === 'eye' || r.kind === 'mouth' ? 2 : feat ? 3 : 0], 2048 + r.id * 4); }
-  const un = { uZ: null, uLab: c.label, uF: c.fine, uW: c.wide }, G = { un, W, H, S, w, h, regs, by, faces, lb, N, Zt }; o.regs?.(G); un.uZ = data(P, 'mxZ', 256, 3, Zt);
+  const un = { uRim1: c.opt.bare ? 0 : 1, uZ: null, uLab: c.label, uF: c.fine, uW: c.wide }, G = { un, W, H, S, w, h, regs, by, faces, lb, N, Zt }; o.regs?.(G); un.uZ = data(P, 'mxZ', 256, 3, Zt);
   P.pass('mxTone', P.target('mxt', true), { ...un, uLocal: o.local ?? .42 }); P.pass('mxSoft', P.target('mxs', true), { ...un, uA: P.T.mxt, uD: [S, 0] }); P.pass('mxSoft', P.T.mxt, { ...un, uA: P.T.mxs, uD: [0, S] }); un.uT = P.T.mxt; un.uJ = border(P, G, 'mxSeed', 'mxe', o.reach || 16);
   if (o.read) { P.pass('copy', P.target('mxt8'), { uA: P.T.mxt }); rd(P.T.mxt8, px); const pix = (x, y) => (Math.min(h - 1, Math.max(0, y * S | 0)) * w + Math.min(w - 1, Math.max(0, x * S | 0))) * 4; G.id = (x, y) => lb[pix(x, y)]; G.T = (x, y) => px[pix(x, y)] / 255; G.ang = lie(G); }
   return G; }

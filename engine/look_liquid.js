@@ -19,9 +19,10 @@ const SH = {
    vec3 at(vec2 p){ vec4 f=texture(uA,p/uR),b=texture(uB,p/uR); vec3 c=vec3(0); float hair=smoothstep(.2,.45,b.a)*(1.-smoothstep(.55,.7,b.a)),fe=smoothstep(.6,.72,b.a);
      if(b.b>.002){ float x=b.r; vec3 k=mix(hot(x),mix(hot(x*.75),mix(uShade*.7,uHair,smoothstep(.10,.55,x)),.62),hair),fl=hot(max(0.,x-.34))*.45; vec3 q=mix(fl,k*(.80+.45*f.b),f.a); q*=1.-.72*f.g*(1.-fe); q+=k*f.b*f.b*f.b*.25; if(fe>0.){ vec3 lip=mix(hot(.24+.30*x),uHair,.38)*(.85+.9*x); q=mix(q,b.a<.86?lip*(.45+.75*f.a*(.7+.5*f.b))*(1.-.5*f.g):hot(x*1.05)*(.75+.5*x),fe); } c+=q*b.b; }
      if(b.b<.998){ vec3 g=cold(b.r),k=cold(clamp(b.r+.10+.38*f.r,0.,1.)),q=mix(g,k*(.55+.75*f.b),f.a*.92); q*=1.-.85*f.g; q+=cold(b.r+.35)*b.g*.28*(1.-f.a); c+=q*(1.-b.b); } return c; }
-   void main(){ vec2 u=vP/uS,q=vP/uR-.5,off=q*3.2*uS; vec3 c=vec3(at(vP-off).r,at(vP).g,at(vP+off).b);
+   void main(){ vec2 u=vP/uS,q=vP/uR-.5,off=uRim1>.5?q*3.2*uS:vec2(0); vec3 c=vec3(at(vP-off).r,at(vP).g,at(vP+off).b);
+     if(uRim1<.5){ o=vec4(c*1.12,1); return; }
      vec2 v=(u-uD.xy)*(uR.x>uR.y?vec2(1.,1.08):vec2(1.08,1.)); float r=length(v)/uD.z,in_=smoothstep(1.,.985,r); c*=in_*(1.-.55*exp(-pow(abs(r-.965)/.012,2.))); c+=mix(uWarm,uLight,.5)*exp(-pow(abs(r-.992)/.004,2.))*.8*(.4+.6*fbm(vec2(at2(v.y,v.x)*9.,1.)))+uDeep*.35*exp(-max(0.,r-1.)*22.)*(1.-in_); c*=1.25-1.44*dot(q,q); o=vec4(c,1); }`),
-  lqEnd: F(`uniform sampler2D uA,uB; void main(){ vec3 c=texture(uA,vP/uR).rgb*.92+texture(uB,vP/uR).rgb*.42; c=c*1.05/(1.+.16*c); o=vec4(fin(c,.25),1); }`),
+  lqEnd: F(`uniform sampler2D uA,uB; void main(){ vec3 c=texture(uA,vP/uR).rgb*.92+texture(uB,vP/uR).rgb*.42; c=c*1.05/(1.+.16*c); o=vec4(fin(c,uRim1>.5?.25:0.),1); }`),
 };
 /** deep, cool, glow: the dye round the people from dark to light; shade, warm, light: the people. The first is the one the look was made for. */
 export const LIQUID_INKS = [
@@ -35,6 +36,6 @@ MEDIA.liquid = (P, c) => { P.add(SH); const set = inks(P, c, LIQUID_INKS, 'liqui
   const men = c.regions.reduce((a, r) => a + (PEOPLE.has(r.kind) ? r.area : 0), 0), st = P.lqLone ||= {}; if (men < .018) st.on = true; else if (men > .04) st.on = false; st.on ??= false;
   const G = prep(P, c, { reach: 1, local: .95, regs: (G) => { if (st.on) for (const r of G.regs) if (!r.man && r.cls >= 2 && r.cls !== 3 && r.cls !== 4.5) { r.man = true; r.fv = r.area > .1 ? 250 : 150; r.grp = 'cloth'; G.Zt[1024 + r.id * 4 + 1] = 1; G.Zt[1024 + r.id * 4] = 5; G.Zt[2048 + r.id * 4 + 3] = 4; } const s = remember(P, 'liquid', c, (r) => near(want(r)), (r, v) => Math.abs(Math.log(v / clamp(want(r), 2.5, 25))) < .34); for (const r of G.regs) G.Zt[2048 + r.id * 4 + 2] = s[r.id]; } }), { W, H, un } = G, ph = clock(c, 150), D = [W / 2, H / 2, Math.max(W, H) * .535, 0], l3 = lin3;
   P.pass('lqCell', P.target('mxa', true), { ...un, uM: manBorder(P, G, 60), uPh: ph }); P.pass('lqDye', P.target('mxb', true), { ...un, uPh: ph });
-  P.pass('lqShow', P.target('mxc', true), { uA: P.T.mxa, uB: P.T.mxb, uD: D, uDeep: l3(set.deep), uCool: l3(set.cool), uGlow: l3(set.glow), uShade: l3(set.shade), uHair: l3(strong(set.shade, 88, 1.25)), uWarm: l3(set.warm), uLight: l3(set.light) });
-  const soft = blur(P, blur(P, P.T.mxc, 'mxa', 2.2), 'mxb', 5); P.pass('lqEnd', P.target('mxo'), { uA: P.T.mxc, uB: soft }); P.pass('mxAA', P.target('out'), { uA: P.T.mxo }); };
+  P.pass('lqShow', P.target('mxc', true), { ...un, uA: P.T.mxa, uB: P.T.mxb, uD: D, uDeep: l3(set.deep), uCool: l3(set.cool), uGlow: l3(set.glow), uShade: l3(set.shade), uHair: l3(strong(set.shade, 88, 1.25)), uWarm: l3(set.warm), uLight: l3(set.light) });
+  const soft = blur(P, blur(P, P.T.mxc, 'mxa', 2.2), 'mxb', 5); P.pass('lqEnd', P.target('mxo'), { ...un, uA: P.T.mxc, uB: soft }); P.pass('mxAA', P.target('out'), { uA: P.T.mxo }); };
 export const LIQUID = { engine: 'liquid', inkSets: LIQUID_INKS, finish: false, paper: [20, 8, 60], ink: [10, 4, 30], round: 3.4, wobble: .35, simplify: 1.3, shuffle: 0, border: 0, lineGain: 0, lineEps: .02, dogSigma: 1.3, trueSkin: true };

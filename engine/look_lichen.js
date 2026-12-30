@@ -27,7 +27,7 @@ const SH = {
     else if(k==3){ c=mix(uPale*.84,uPale*1.08,fr); c=mix(c,mix(uPale,uHalf,.35),.4*f); if(fr>2.5) c*=.45; c*=.62+.5*smoothstep(.3,.95,t); }
     else if(k==4){ c=mix(uHalf*.70,uHalf*1.14,fr); if(fr>2.5) c*=.42; c*=y.y>.5?.45+.95*t:.9; } else if(k==5) c=uRed*(.55+.9*t)*(fr>2.5?.55:.85+.3*fr);
     float nl=max(0.,dot(n,K)); c*=k==0?1.-.42*wet:1.; vec3 col=c*(nl*(1.-.75*sh)*vec3(2.2,2.02,1.72)+ao*vec3(.24,.29,.36)); if(k==0) col+=wet*pow(max(0.,dot(n,normalize(K+vec3(0,0,1)))),40.)*.22*(1.-sh);
-    vec2 q=vP/uR-.5; float leaf=smoothstep(.45,.62,fbm(u*.007+vec2(3.,0.))); col*=mix(1.,.66,leaf)*(1.12-.35*q.x-.2*q.y); o=vec4(fin(col*1.12,.6),1); }`),
+    vec2 q=vP/uR-.5; float leaf=smoothstep(.45,.62,fbm(u*.007+vec2(3.,0.))); if(uRim1>.5) col*=mix(1.,.66,leaf)*(1.12-.35*q.x-.2*q.y); else col*=1.04; o=vec4(fin(col*1.12,uRim1>.5?.6:0.),1); }`),
 };
 /** stone: the rock, hair: golden crust, cloth: map lichen, skin: pale crust, half: the thin crust of the half shades, mouth: red caps. The first is the one the look was made for. */
 export const LICHEN_INKS = [
