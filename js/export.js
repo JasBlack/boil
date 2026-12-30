@@ -8,9 +8,9 @@ import { sleep } from './util.js';
 const H264 = ['avc1.640028', 'avc1.4d0028', 'avc1.42E01F', 'avc1.42001f'];
 
 /** Which export route this browser has: { kind:'mp4'|'webm'|'none', codec, label }. */
-export async function exportSupport(width, height, fps) {
+export async function exportSupport(width, height, fps, bitrate = 10_000_000) {
   if (typeof VideoEncoder !== 'undefined' && typeof VideoFrame !== 'undefined') {
-    const base = { width, height, bitrate: 10_000_000, framerate: fps };
+    const base = { width, height, bitrate, framerate: fps };
     for (const codec of H264) {
       for (const extra of [{ avc: { format: 'avc' } }, { avc: { format: 'avc' }, hardwareAcceleration: 'prefer-software' }]) {
         try {
