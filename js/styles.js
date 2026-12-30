@@ -1,16 +1,16 @@
 // The style list and how the shared controls change a style before it is drawn.
-import { GRAIN } from '../engine/look_grain.js'; import { PASTEL_THICK } from '../engine/look_pastel.js'; import { CLAY } from '../engine/clay.js'; import * as DRY from '../engine/styles_dry.js'; import * as WET from '../engine/styles_wet.js';
-import { PAPERCUT, PAPERTORN, PAPERPRINT } from '../engine/look_paper.js'; import { STITCH_SILK } from '../engine/look_stitch.js'; import { FELT } from '../engine/look_felt.js'; import { GOUACHE_DRY } from '../engine/look_gouache.js'; import { MARKER_RENDER } from '../engine/look_marker.js';
+import { GRAIN } from '../engine/look_grain.js'; import { OILP_A, OILP_B, OILP_C, OILP_D } from '../engine/look_oilpastel.js'; import { CLAY_A, CLAY_B, CLAY_C, CLAY_D } from '../engine/look_clay.js'; import * as DRY from '../engine/styles_dry.js'; import * as WET from '../engine/styles_wet.js';
+import { TORN_A, TORN_B, TORN_C } from '../engine/look_torn.js'; import { GLASS } from '../engine/look_glass.js'; import { PAPERCUT, PAPERPRINT } from '../engine/look_paper.js'; import { STITCH_SILK } from '../engine/look_stitch.js'; import { FELT } from '../engine/look_felt.js'; import { GOUACHE_DRY } from '../engine/look_gouache.js'; import { MARKER_RENDER } from '../engine/look_marker.js';
 import { PENCIL_SOFT } from '../engine/look_pencil.js'; import { CPENCIL_BOOK } from '../engine/look_cpencil.js'; import { INK_SUMI, INK_DRY } from '../engine/look_ink.js';
-// hold: how many drawings keep their colours when the look is chosen (25 = always). face: this look can draw a face in two ways, and starts with this one ('photo' from the picture, 'drawn' simple features)
+// hold: how many drawings keep their colours when the look is chosen (25 = always). face: this look can draw a face in two ways, and starts with this one ('photo' from the picture, 'drawn' simple features). A fourth item lists the versions of a look, [key, name, style]; the first is the one it starts with
 export const STYLES = [
-  ['none', 'Plain video', null], ['pastel', 'Oil pastel', PASTEL_THICK], ['cpencil', 'Coloured pencil', { ...CPENCIL_BOOK, hold: 12, face: 'photo' }],
+  ['none', 'Plain video', null], ['pastel', 'Oil pastel', { ...OILP_A, hold: 12 }, [['wax', 'waxy', OILP_A], ['dark', 'dark paper', OILP_B], ['rub', 'rubbed', OILP_C], ['loose', 'loose', OILP_D]]], ['cpencil', 'Coloured pencil', { ...CPENCIL_BOOK, hold: 12, face: 'photo' }],
   ['pencil', 'Soft pencil', { ...PENCIL_SOFT, face: 'photo' }], ['charcoal', 'Charcoal', DRY.CHARCOAL], ['marker', 'Marker', { ...MARKER_RENDER, hold: 12 }],
   ['gouache', 'Gouache', { ...GOUACHE_DRY, hold: 12 }], ['watercolour', 'Watercolour', { ...WET.WATERCOLOUR, hold: 12 }], ['ink', 'Sumi wash', { ...INK_SUMI, face: 'photo' }],
   ['drybrush', 'Dry brush', { ...INK_DRY, face: 'drawn' }], ['print', 'Riso print', { ...WET.PRINT, hold: 25 }], ['lino', 'Lino print', { ...WET.LINO, hold: 25 }], ['grain', 'Grain print', { ...GRAIN, hold: 25 }],
-  ['cutout', 'Cut paper', { ...PAPERCUT, hold: 25 }], ['torn', 'Torn paper', { ...PAPERTORN, hold: 25 }], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 25 }],
-  ['clay', 'Claymation', { ...CLAY, hold: 12, face: 'photo' }], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
-].filter(([id, , s]) => id === 'none' || s).map(([id, name, style]) => ({ id, name, style }));
+  ['cutout', 'Cut paper', { ...PAPERCUT, hold: 25 }], ['torn', 'Torn paper', { ...TORN_B, hold: 25 }, [['poster', 'posters', TORN_B], ['sugar', 'sugar paper', TORN_A], ['tissue', 'tissue', TORN_C]]], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 25 }],
+  ['clay', 'Claymation', { ...CLAY_C, hold: 25 }, [['rolled', 'rolled', CLAY_C], ['puppet', 'puppets', CLAY_A], ['pressed', 'pressed', CLAY_B], ['glossy', 'glossy', CLAY_D]]], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
+].map(([id, name, style, kinds]) => ({ id, name, style, kinds: kinds?.map(([key, title, s]) => ({ key, title, style: { ...s, hold: style.hold } })) }));
 export const PALETTES = [
   ['Free', null], ['Night city', ['ink', 'plum', 'navy', 'deepsea', 'teal', 'orange', 'amber', 'yellow', 'coral', 'straw']], ['Summer', ['ink', 'teal', 'sea', 'mint', 'sky', 'coral', 'orange', 'yellow', 'cream', 'paper']], ['Kiss', ['ink', 'plum', 'navy', 'maroon', 'red', 'coral', 'orange', 'amber', 'mint', 'sea', 'cream']],
   ['Forest', ['ink', 'forest', 'deepsea', 'teal', 'lime', 'brown', 'tan', 'amber', 'straw', 'cream']], ['Two inks', ['ink', 'navy', 'red', 'coral', 'cream', 'paper']], ['Blue hour', ['ink', 'navy', 'blue', 'peri', 'sky', 'violet', 'pink', 'peach', 'cream']],

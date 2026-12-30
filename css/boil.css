@@ -102,3 +102,4 @@ body.selecting #monitor{cursor:crosshair;touch-action:none}#overlay{position:abs
 #sel-tools button:first-child{grid-column:1/-1}#sel-keys button:last-child{display:none;grid-column:1/-1}@media(pointer:coarse){#sel-keys button:last-child{display:flex}}#sel-stat{margin-bottom:0}#sel-knobs:not(:empty){margin-top:13px}#sel-knobs .control:last-child{margin-bottom:0}
 .layer .nm{height:100%;justify-content:flex-start;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit}
 #layer-set:empty{display:none}#layer-set>.seg+.seg{margin-top:-6px}#layer-set>.seg{margin-bottom:13px}#layer-set>.wide{margin-bottom:13px}#layer-set>:last-child{margin-bottom:0}
+#kinds>.group-hint{margin-bottom:6px}#kinds>.seg+.group-hint{margin-top:12px}
