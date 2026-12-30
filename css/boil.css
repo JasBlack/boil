@@ -103,3 +103,15 @@ body.selecting #monitor{cursor:crosshair;touch-action:none}#overlay{position:abs
 .layer .nm{height:100%;justify-content:flex-start;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit}
 #layer-set:empty{display:none}#layer-set>.seg+.seg{margin-top:-6px}#layer-set>.seg{margin-bottom:13px}#layer-set>.wide{margin-bottom:13px}#layer-set>:last-child{margin-bottom:0}
 .ink-sets+.group-hint{margin-top:16px}#kinds>.group-hint{margin-bottom:6px}#kinds>.seg+.group-hint{margin-top:12px}
+/* phone held upright: the picture gets half the page or more, and the sheet gets the rest. Pulling the sheet (body.pulled) gives it a height of its own */
+@media(max-width:700px) and (orientation:portrait){
+ body.sheet-on:not(.pulled) .workbench{flex:none}
+ body.sheet-on:not(.pulled) .monitor{flex:none;height:min(max(50dvh,100dvh - 345px),100vw / var(--ar,1))}
+ body.sheet-on:not(.pulled) .monitor:has(#drop:not([hidden])){height:max(50dvh,100dvh - 345px)}
+ body.sheet-on:not(.pulled) #sheet{flex:1 1 0;height:auto;min-height:0}
+ body.sheet-on .monitor{margin:0 -8px;border-radius:0;border-left:0;border-right:0}
+ .playback-row{flex-wrap:nowrap;gap:5px}.playback-row::after{display:none}#duration{display:none}
+ .playback-row #scrub{flex:1 1 0;min-width:50px}#preview,.playback-row #bypass{flex:none}#preview button{min-width:38px;padding:0 5px}.playback-row #bypass{padding:0 9px}
+ .sheet-tabs{margin-bottom:6px!important}
+ #sheetBody .looks-panel{padding:0;border:0;background:none;box-shadow:none}#sheetBody #styles{grid-template-columns:repeat(5,minmax(0,1fr))!important}#sheetBody #styles strong{font-size:7px!important}
+}
