@@ -33,8 +33,8 @@ button.purple:disabled{background:var(--key);color:var(--muted);border-color:var
 .pal[aria-pressed=true],.fill[aria-pressed=true],.match[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 .5px var(--accent)}
 #btn-deal{margin-top:2px}
 /* inks of grain print */
-#ink-wells{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}.well{display:grid;gap:5px;text-align:center;font-size:8px;color:var(--muted);cursor:pointer}.well input{appearance:none;-webkit-appearance:none;width:100%;height:34px;padding:0;border:1px solid var(--keyline);border-radius:8px;background:none;overflow:hidden;cursor:pointer}.well input::-webkit-color-swatch-wrapper{padding:0}.well input::-webkit-color-swatch{border:0;border-radius:0}.well input::-moz-color-swatch{border:0;border-radius:0}.well input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
-#ink-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#ink-sets .pal .sw i{width:9px}
+.ink-wells{display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));gap:6px;margin-bottom:12px}.well{display:grid;gap:5px;text-align:center;font-size:8px;color:var(--muted);cursor:pointer}.well input{appearance:none;-webkit-appearance:none;width:100%;height:34px;padding:0;border:1px solid var(--keyline);border-radius:8px;background:none;overflow:hidden;cursor:pointer}.well input::-webkit-color-swatch-wrapper{padding:0}.well input::-webkit-color-swatch{border:0;border-radius:0}.well input::-moz-color-swatch{border:0;border-radius:0}.well input:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.ink-sets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.ink-sets .pal .sw i{width:9px}
 /* fills, and the small looks for each side of a selection */
 .fills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}#back-fills .fills,#back-looks{margin-bottom:0}
 .fill canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -102,3 +102,4 @@ body.selecting #monitor{cursor:crosshair;touch-action:none}#overlay{position:abs
 #sel-tools button:first-child{grid-column:1/-1}#sel-keys button:last-child{display:none;grid-column:1/-1}@media(pointer:coarse){#sel-keys button:last-child{display:flex}}#sel-stat{margin-bottom:0}#sel-knobs:not(:empty){margin-top:13px}#sel-knobs .control:last-child{margin-bottom:0}
 .layer .nm{height:100%;justify-content:flex-start;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit}
 #layer-set:empty{display:none}#layer-set>.seg+.seg{margin-top:-6px}#layer-set>.seg{margin-bottom:13px}#layer-set>.wide{margin-bottom:13px}#layer-set>:last-child{margin-bottom:0}
+.ink-sets+.group-hint{margin-top:16px}#kinds>.group-hint{margin-bottom:6px}#kinds>.seg+.group-hint{margin-top:12px}
