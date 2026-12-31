@@ -52,6 +52,10 @@ A **video** starts with its first 12 seconds. Press it under the source to use a
 
 Two looks can share one video: select a person, a colour or anything else, then give the selection or what is behind it a look of its own.
 
+**Size** in the draw tab makes a look finer or bolder: brush width in gouache, tiles in mosaic, stitches in wool, dots in a print. Every look remembers its own.
+
+The paper under the marks is a fresh sheet for every drawing, so it never lies in quite the same place.
+
 Every look remembers its own **hold colours**. Riso and lino keep one set of inks for the whole clip; turn it down for colours that change.
 
 Every look fills the whole picture: no borders, sheet edges or frames.

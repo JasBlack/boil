@@ -17,7 +17,7 @@ export const STYLES = [
   ['print', 'Riso print', { ...WET.PRINT, hold: 25 }], ['lino', 'Lino print', { ...WET.LINO, hold: 25 }], ['grain', 'Grain print', { ...GRAIN, hold: 25 }],
   ['matchbox', 'Matchbox', { ...MATCHBOX, hold: 25 }], ['coldwar', 'Cold war poster', { ...COLDWAR, hold: 25 }], ['blacklight', 'Blacklight', { ...BLACKLIGHT, hold: 25 }],
   ['ballroom', 'Ballroom', { ...BALLROOM, hold: 25 }], ['moire', 'Moire', { ...MOIRE, hold: 25 }], ['banknote', 'Banknote', { ...BANKNOTE, hold: 25 }],
-  ['plotter', 'Pen plotter', { ...PLOTTER, hold: 25 }], ['onebit', 'Early computer', { ...ONEBIT, hold: 25 }], ['fax', 'Burnt fax', { ...FAX, hold: 25 }],
+  ['plotter', 'Pen plotter', { ...PLOTTER, hold: 25 }], ['onebit', 'Early computer', { ...ONEBIT, hold: 25 }], ['fax', 'Thermal fax', { ...FAX, hold: 25 }],
   ['scratch', 'Scratched film', { ...SCRATCH, hold: 25 }], ['neon', 'Neon', { ...NEON, hold: 25 }], ['liquid', 'Liquid light', { ...LIQUID, hold: 25 }],
   ['cutout', 'Cut paper', { ...PAPERCUT, hold: 25 }], ['torn', 'Torn paper', { ...TORN_A, hold: 25 }, [['sugar', 'sugar paper', TORN_A], ['painted', 'watercolour', TORN_D], ['poster', 'posters', TORN_B], ['tissue', 'tissue', TORN_C]]], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 25 }],
   ['clay', 'Claymation', { ...CLAY_C, hold: 25 }, [['rolled', 'rolled', CLAY_C], ['puppet', 'puppets', CLAY_A], ['pressed', 'pressed', CLAY_B], ['glossy', 'glossy', CLAY_D], ['smeared', 'smeared', CLAY_E]]], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
