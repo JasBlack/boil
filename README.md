@@ -24,7 +24,7 @@ Use a recent Chrome or Edge. The drawing runs on the graphics chip through WebGL
 
 ## Using it
 
-Drop in videos or pictures, or press **demo**. Pick one of 35 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
+Drop in videos or pictures, or press **demo**. Pick one of 49 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
 Right-click any setting to put it back. The settings are remembered.
 
 **live / full**, next to the play key. Live plays straight away: a small, rough version from a faster region finder that makes itself smaller
@@ -54,9 +54,11 @@ Two looks can share one video: select a person, a colour or anything else, then 
 
 Every look remembers its own **hold colours**. Riso and lino keep one set of inks for the whole clip; turn it down for colours that change.
 
-Sixteen looks have **inks of their own**: grain print, bleach, ballroom, one-bit, scratched film, nomad rug, bus seat, boro rags, toy theatre, truck art, sliced wax, eggshell, petals, liquid light, lichen and fogged window. They are set in the colour tab, one by one or from a ready set. Grain print and petals are saved with a higher bitrate, because fine grain turns to mush without it.
+Every look fills the whole picture: no borders, sheet edges or frames.
 
-Some looks move by themselves, slowly: the rings of ballroom travel outward, oil drifts in liquid light, drops run down the fogged window. In the loop of a picture they end where they began.
+More than half of the looks have **inks of their own**, from grain print and ballpoint to neon, matchbox and petri. They are set in the colour tab, one by one or from a ready set. Grain print and petals are saved with a higher bitrate, because fine grain turns to mush without it.
+
+Some looks move by themselves, slowly: the rings of ballroom travel outward, oil drifts in liquid light, drops run down the fogged window, the two screens of moire slide. In the loop of a picture they end where they began.
 
 The picture takes the shape of the first clip. Clips of another shape are cropped to fill it; **use its shape** in the source panel turns that round.
 
