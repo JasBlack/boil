@@ -5,7 +5,8 @@
 import { Muxer, ArrayBufferTarget } from '../vendor/mp4-muxer/mp4-muxer.mjs';
 import { sleep } from './util.js';
 
-const H264 = ['avc1.640028', 'avc1.4d0028', 'avc1.42E01F', 'avc1.42001f'];
+// Level 4 (28) ends at 2.1 million pixels, which is a 16:9 full hd picture. Squarer shapes go over it and need level 5 or up (32, 33, 34).
+const H264 = ['avc1.640028', 'avc1.640032', 'avc1.640033', 'avc1.640034', 'avc1.4d0028', 'avc1.4d0032', 'avc1.42E01F', 'avc1.42001f', 'avc1.420032'];
 
 /** Which export route this browser has: { kind:'mp4'|'webm'|'none', codec, label }. */
 export async function exportSupport(width, height, fps, bitrate = 10_000_000) {
@@ -22,7 +23,7 @@ export async function exportSupport(width, height, fps, bitrate = 10_000_000) {
     }
     try {
       const cfg = { ...base, codec: 'vp09.00.40.08' };
-      if ((await VideoEncoder.isConfigSupported(cfg)).supported) return { kind: 'mp4', muxCodec: 'vp9', config: cfg, label: 'MP4 (VP9, this browser has no H.264 encoder)' };
+      if ((await VideoEncoder.isConfigSupported(cfg)).supported) return { kind: 'mp4', muxCodec: 'vp9', config: cfg, label: 'MP4 (VP9: plays in browsers and VLC, not in Mac previews or QuickTime)' };
     } catch { /* fall through */ }
   }
   if (typeof MediaRecorder !== 'undefined' && HTMLCanvasElement.prototype.captureStream) {
