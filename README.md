@@ -24,7 +24,7 @@ Use a recent Chrome or Edge. The drawing runs on the graphics chip through WebGL
 
 ## Using it
 
-Drop in videos or pictures, or press **demo**. Pick one of 49 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
+Drop in videos or pictures, or press **demo**. Pick one of 52 **looks** on the left, or plain video; the small pictures are your own frame in every look. Tune it in the console on the right.
 Right-click any setting to put it back. The settings are remembered.
 
 **live / full**, next to the play key. Live plays straight away: a small, rough version from a faster region finder that makes itself smaller
@@ -37,9 +37,9 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 
 | Console tab | What is in it |
 |---|---|
-| draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the four looks that can do both), the version of oil pastel, torn paper and claymation, detail, wobble, outlines, size (named after what it changes in each look), reshape |
+| draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the four looks that can do both), the version of oil pastel, torn paper, claymation, ink bleed, spray paint and printed photo, detail, wobble, outlines, size (named after what it changes in each look), reshape |
 | colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes, and the inks of the looks that have their own |
-| cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers that add, take away or overlap; drag them to change the order. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
+| cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers that add, take away or overlap; drag them to change the order. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, and choose how the edge is cut: clean, torn, scissors, sticker or stamp |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
 
 **render video** makes an MP4 in the shape you choose, with the sound of the clips where the browser can write it. **save picture** keeps one drawing as a PNG.
