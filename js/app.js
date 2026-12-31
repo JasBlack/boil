@@ -77,7 +77,7 @@ async function analysis(m, q = rank()) {
 
 /** The reading of a moment, checked against the drawings round it (steady.js). Kept until more neighbours have been read. */
 async function steadied(m, t, a) {
-  if (m.at.shot.clip.still || !a.regions.some((r) => r.kind === 'leg' || r.kind === 'pants' || r.kind === 'skirt')) return a; const { shot } = m.at, ask = [-2, -1, 1, 2].map((d) => t + d / S.v.dps).filter((q) => q >= 0 && q < S.seq.duration).map(moment).filter((o) => o && o.at.shot === shot && o.key !== m.key);
+  if (m.at.shot.clip.still || !a.regions.some((r) => r.person != null)) return a; const { shot } = m.at, ask = [-2, -1, 1, 2].map((d) => t + d / S.v.dps).filter((q) => q >= 0 && q < S.seq.duration).map(moment).filter((o) => o && o.at.shot === shot && o.key !== m.key);
   if (exporting && rank()) await Promise.all(ask.filter((o) => o.at.frame > m.at.frame).map((o) => analysis(o))).catch(() => {}); // they are next in line anyway
   const near = ask.map((o) => shot.clip.an.get(o.key)).filter((b) => b && b.q === a.q && b.w === a.w && b.h === a.h); if (near.length < 2) return a; if (a.calm?.n === near.length) return a.calm.a;
   const s = settle(await unpack(a.labels), a.regions, await Promise.all(near.map(async (b) => ({ labels: await unpack(b.labels), regions: b.regions }))), a.w, a.h), r = s ? { ...a, labels: await pack(s.labels), regions: s.regions, parts: partsOf(s.labels, s.regions, a.w, a.h), calm: null } : a; a.calm = { n: near.length, a: r }; return r;
