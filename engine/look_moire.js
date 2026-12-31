@@ -14,18 +14,20 @@ const MO = {
   moShow: S2(`uniform sampler2D uTn; uniform vec2 uC; uniform float uPit,uTurn,uNight; uniform vec3 uPaper,uLine,uPeople,uOdd;
    // a bar of the ruling, as wide as w of a step, smoothed over exactly one pixel
    float bar(float ph,float w){ float g=clamp(length(vec2(dFdx(ph),dFdy(ph))),.004,1.); float f=abs(fract(ph)-.5); return clamp((w*.5-f)/g+.5,0.,1.); }
-   void main(){ vec2 q=vP/uS; int id=idAt(uL,vP); int k=kind(id); vec4 D=texelFetch(uD,ivec2(vP),0),tn=texture(uTn,vP/uR); bool man=tn.g>.5; float v=tn.r,a=.10; vec2 d=vec2(sin(a),cos(a)); float ph1,ph2; float t=smoothstep(.16,.74,v); if(uNight>.5) t=1.-t;
+   // a wide ruling would lose a face: there one or more lines stand between two others, and every line of the ruling still runs through
+   float nest(int id,int k){ return k<8||uBig<=1.?1.:max(1.,floor(uBig/big(id)+.6)); }
+   void main(){ vec2 q=vP/uS,s0=onSheet(q); int id=idAt(uL,vP); int k=kind(id); vec4 D=texelFetch(uD,ivec2(vP),0),tn=texture(uTn,vP/uR); bool man=tn.g>.5; float v=tn.r,a=.10; vec2 d=vec2(sin(a),cos(a)); float ph1,ph2; float t=smoothstep(.16,.74,v); if(uNight>.5) t=1.-t;
      // people and things: straight. The rest: rings, and in the water long waves
-     float lay=dot(q,d); vec2 e=q-uC,m=vec2(cos(uTurn),sin(uTurn))*9.+vec2(24.,9.);
-     if(man||(k==5&&Z(id,4).y<.5)||k==0){ ph1=lay/uPit; ph2=ph1+.5*(1.-t); }
+     float lay=dot(q,d); vec2 e=q-uC,m=(vec2(cos(uTurn),sin(uTurn))*9.+vec2(24.,9.))*uBig;
+     if(man||(k==5&&Z(id,4).y<.5)||k==0){ ph1=lay/uPit*nest(id,k); ph2=ph1+.5*(1.-t); }
      else if(k==2||k==4){ ph1=(q.y*.60+q.x*(k==2?.03:.56))/uPit; ph2=ph1+.40*(1.-t)+.30*sin(q.x*.021+q.y*.09+uTurn); }
      else { ph1=length(e)/uPit; ph2=length(e-m)/uPit+(k==3||k==5?.62*(1.-t):0.); }
-     float rim=man&&D.g<2.4?1.:0.; if(rim>.5) ph2=ph1+(uNight>.5?0.:.5);
+     float rim=man&&D.g<2.4*mix(1.,big(id),.5)?1.:0.; if(rim>.5) ph2=ph1+(uNight>.5?0.:.5);
      float wA=.39,wB=.45; float A=bar(ph1,wA),B=bar(ph2,wB);
-     vec3 p=uPaper*(1.+.03*(fbm(q*.02)-.5)+.03*(vn(q*.9)-.5)),i2=man?uPeople:uOdd; float m1=.93+.07*vn(q*.8),m2=.90+.10*vn(q*.7+9.); vec3 c=mix(p,i2,B*m2); c=mix(c,uNight>.5?uLine:uLine*mix(vec3(1),i2,.25*B),A*m1); o=vec4(c,1); }`) };
-MEDIA.moire = (P, c) => { P.add(MO); const F = c.opt.drift || (() => 0), flat = !c.regions.some((r) => code(r) >= 6), x = prep(P, c, { pen: 1.35, tone: (i) => i.cd === 0 ? { extra: [flat ? 1 : 0, 0, 0, 0] } : i.skin ? { mid: .82, spread: 1.25 } : i.cd === 7 ? { mid: .32, spread: 1.2 } : i.cd === 6 ? { mid: .24 + .6 * i.k, spread: 1.1 } : i.cd === 5 ? { mid: .58, spread: 1.3, extra: [0, i.r.kind === 'wall' ? 1 : 0, 0, 0] } : i.cd === 3 ? { mid: .4, spread: 1.2 } : null }), un = kit(P, x, 1.1, 2.8), m = store(P, 'moire', c),
+     vec3 p=uPaper*(1.+.03*(fbm(s0*.02)-.5)+.03*(vn(fresh(q)*.9)-.5)),i2=man?uPeople:uOdd; float m1=.93+.07*vn(q*.8),m2=.90+.10*vn(q*.7+9.); vec3 c=mix(p,i2,B*m2); c=mix(c,uNight>.5?uLine:uLine*mix(vec3(1),i2,.25*B),A*m1); o=vec4(c,1); }`) };
+MEDIA.moire = (P, c) => { P.add(MO); const F = c.opt.drift || (() => 0), flat = !c.regions.some((r) => code(r) >= 6), x = prep(P, c, { pen: 1.35, tone: (i) => i.cd === 0 ? { extra: [flat ? 1 : 0, 0, 0, 0] } : i.skin ? { mid: .82, spread: 1.25 } : i.cd === 7 ? { mid: .32, spread: 1.2 } : i.cd === 6 ? { mid: .24 + .6 * i.k, spread: 1.1 } : i.cd === 5 ? { mid: .58, spread: 1.3, extra: [0, i.r.kind === 'wall' ? 1 : 0, 0, 0] } : i.cd === 3 ? { mid: .4, spread: 1.2 } : null }), un = kit(P, x, 1.1 * Math.sqrt(P.mark), 2.8 * Math.sqrt(P.mark)), m = store(P, 'moire', c),
     k = inks(P, 'moire', c, MOIRE_INKS, (a, b, at) => ({ paper: at(a.map((v) => v * .3 + 175), 232), line: at(b.map((v) => v * .5), 22), people: at(b.map((v) => v * .5), 22), odd: at(b, 112) }));
   // the middle of the rings is where the largest face was first seen, and does not follow it. The step is as wide as the faces allow: under five units a step it would not live through a small screen or a compressed film
   if (!m.at) { const f = Object.values(x.info).filter((i) => i.r.kind === 'face').sort((a, b) => b.size - a.size)[0]; m.at = f ? [f.cx / P.w, f.cy / P.h] : [.5, .42]; m.pit = f && f.size / .42 / P.S < 190 ? 5.3 : 6; }
-  P.pass('moTone', P.target('moT', true), un); P.pass('moShow', P.target('out'), { ...un, uTn: P.T.moT, uPit: m.pit, uTurn: F(120), uNight: lumOf(k.paper) < lumOf(k.line) ? 1 : 0, uC: [m.at[0] * P.w / P.S, m.at[1] * P.h / P.S], uPaper: k.paper, uLine: k.line, uPeople: k.people, uOdd: k.odd }); };
+  P.pass('moTone', P.target('moT', true), un); P.pass('moShow', P.target('out'), { ...un, uTn: P.T.moT, uPit: m.pit * P.mark, uTurn: F(120), uNight: lumOf(k.paper) < lumOf(k.line) ? 1 : 0, uC: [m.at[0] * P.w / P.S, m.at[1] * P.h / P.S], uPaper: k.paper, uLine: k.line, uPeople: k.people, uOdd: k.odd }); };
 export const MOIRE = { ...BASE, engine: 'moire', simplify: .8, lineGain: 36, lineEps: .016, wobble: .15, spray: true, inkSets: MOIRE_INKS };
