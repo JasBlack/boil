@@ -17,7 +17,7 @@ export const STYLES = [
   ['print', 'Riso print', { ...WET.PRINT, hold: 25 }], ['lino', 'Lino print', { ...WET.LINO, hold: 25 }], ['grain', 'Grain print', { ...GRAIN, hold: 25 }],
   ['matchbox', 'Matchbox', { ...MATCHBOX, hold: 25 }], ['coldwar', 'Cold war poster', { ...COLDWAR, hold: 25 }], ['blacklight', 'Blacklight', { ...BLACKLIGHT, hold: 25 }],
   ['ballroom', 'Ballroom', { ...BALLROOM, hold: 25 }], ['moire', 'Moire', { ...MOIRE, hold: 25 }], ['banknote', 'Banknote', { ...BANKNOTE, hold: 25 }],
-  ['plotter', 'Pen plotter', { ...PLOTTER, hold: 25 }], ['onebit', 'Early computer', { ...ONEBIT, hold: 25 }], ['fax', 'Burnt fax', { ...FAX, hold: 25 }],
+  ['plotter', 'Pen plotter', { ...PLOTTER, hold: 25 }], ['onebit', 'Early computer', { ...ONEBIT, hold: 25 }], ['fax', 'Thermal fax', { ...FAX, hold: 25 }],
   ['scratch', 'Scratched film', { ...SCRATCH, hold: 25 }], ['neon', 'Neon', { ...NEON, hold: 25 }], ['liquid', 'Liquid light', { ...LIQUID, hold: 25 }],
   ['cutout', 'Cut paper', { ...PAPERCUT, hold: 25 }], ['torn', 'Torn paper', { ...TORN_A, hold: 25 }, [['sugar', 'sugar paper', TORN_A], ['painted', 'watercolour', TORN_D], ['poster', 'posters', TORN_B], ['tissue', 'tissue', TORN_C]]], ['magazine', 'Magazine', { ...PAPERPRINT, hold: 25 }],
   ['clay', 'Claymation', { ...CLAY_C, hold: 25 }, [['rolled', 'rolled', CLAY_C], ['puppet', 'puppets', CLAY_A], ['pressed', 'pressed', CLAY_B], ['glossy', 'glossy', CLAY_D], ['smeared', 'smeared', CLAY_E]]], ['stitch', 'Stitched', { ...STITCH_SILK, hold: 25 }], ['felt', 'Felt', { ...FELT, hold: 25 }],
@@ -32,9 +32,17 @@ export const PALETTES = [
   ['Free', null], ['Night city', ['ink', 'plum', 'navy', 'deepsea', 'teal', 'orange', 'amber', 'yellow', 'coral', 'straw']], ['Summer', ['ink', 'teal', 'sea', 'mint', 'sky', 'coral', 'orange', 'yellow', 'cream', 'paper']], ['Kiss', ['ink', 'plum', 'navy', 'maroon', 'red', 'coral', 'orange', 'amber', 'mint', 'sea', 'cream']],
   ['Forest', ['ink', 'forest', 'deepsea', 'teal', 'lime', 'brown', 'tan', 'amber', 'straw', 'cream']], ['Two inks', ['ink', 'navy', 'red', 'coral', 'cream', 'paper']], ['Blue hour', ['ink', 'navy', 'blue', 'peri', 'sky', 'violet', 'pink', 'peach', 'cream']],
 ];
+/** What the size slider changes in each look, as its label. The drawing code gets it as markScale (and uBig in shaders), 1 = as the look was made. */
+export const SIZES = {
+  pastel: 'stick width', cpencil: 'pencil width', pencil: 'pencil width', charcoal: 'charcoal width', chalk: 'chalk width', ballpoint: 'pen width', marker: 'nib width', gouache: 'brush width', watercolour: 'brush width', ink: 'brush width', drybrush: 'brush width',
+  print: 'dot size', lino: 'gouge width', grain: 'grain size', matchbox: 'dot size', coldwar: 'cut width', blacklight: 'line width', ballroom: 'ring width', moire: 'line spacing', banknote: 'line spacing', plotter: 'line spacing', onebit: 'pixel size', fax: 'dot size', scratch: 'scratch width', neon: 'tube width', liquid: 'bubble size',
+  cutout: 'piece size', torn: 'piece size', magazine: 'piece size', clay: 'lump size', stitch: 'stitch size', felt: 'fibre size', knit: 'stitch size', rug: 'knot size', busseat: 'pattern size', boro: 'patch size', truck: 'pattern size', theatre: 'relief size', mosaic: 'tile size', glass: 'pane size', matches: 'match size', eggshell: 'shell size', waxcut: 'layer width', petals: 'petal size', petri: 'colony size', lichen: 'patch size', fog: 'drop size', bleach: 'brush width', sand: 'grain size',
+};
+/** The slider runs from -1 (half) through 0 (as made) to 1 (three times). */
+export const sizeAt = (x) => x < 0 ? 2 ** x : 3 ** x;
 export const CONTROLS = [
   { id: 'dps', name: 'drawings a second', min: 4, max: 24, step: 1, value: 12 }, { id: 'shuffle', name: 'colour change', min: 0, max: 1, step: .05, value: 1, pct: 1 }, { id: 'vivid', name: 'vividness', min: 0, max: 1, step: .05, value: 0, pct: 1 }, { id: 'hold', name: 'hold colours', min: 1, max: 25, step: 1, value: 1, show: (v) => v > 24 ? 'always' : v < 2 ? 'off' : `${v} dr.` },
-  { id: 'reshape', name: 'reshape', min: 0, max: 1, step: .05, value: .3, pct: 1 }, { id: 'wobble', name: 'wobble', min: 0, max: 2.5, step: .1, value: 1 }, { id: 'line', name: 'outlines', min: 0, max: 2, step: .1, value: 1 }, { id: 'detail', name: 'detail', min: 0, max: 1, step: .05, value: .5, pct: 1 }, { id: 'mark', name: 'mark size', min: .6, max: 2, step: .1, value: 1 },
+  { id: 'reshape', name: 'reshape', min: 0, max: 1, step: .05, value: .3, pct: 1 }, { id: 'wobble', name: 'wobble', min: 0, max: 2.5, step: .1, value: 1 }, { id: 'line', name: 'outlines', min: 0, max: 2, step: .1, value: 1 }, { id: 'detail', name: 'detail', min: 0, max: 1, step: .05, value: .5, pct: 1 }, { id: 'mark', name: 'mark size', min: .5, max: 3, step: .05, value: 1 },
 ];
 export function tune(style, v) {
   // detail: -1 a few big plain shapes, 0 as the look was made, 1 every fold and small line. fine: how small a step in brightness still gets a shape or a line of its own

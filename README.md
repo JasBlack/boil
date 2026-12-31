@@ -37,7 +37,7 @@ to use all processor threads; it stores nothing. Add `?plain` to the address to 
 
 | Console tab | What is in it |
 |---|---|
-| draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the four looks that can do both), the version of oil pastel, torn paper and claymation, detail, wobble, outlines, mark size, reshape |
+| draw | drawings a second (12 is the classic look, 8 is choppier), how a face is drawn (from the video or simple, for the four looks that can do both), the version of oil pastel, torn paper and claymation, detail, wobble, outlines, size (named after what it changes in each look), reshape |
 | colour | new colours or video colours; with new colours: colour change, hold colours, deal new colours, the crayon boxes, and the inks of the looks that have their own |
 | cut out | select people, or anything else: click a thing and it is followed through the clip, pick a colour, find faces, hair, clothes, sky or buildings, select by brightness or movement, paint or draw. Selections are layers that add, take away or overlap; drag them to change the order. Fill them with TV static, ink, patterns or your own clips and photos, replace what is behind them, add a cut-paper border |
 | match | compares two or more clips for shape, pose, movement or layout, lines both pictures up at the cut, chains the best into one video |
@@ -51,6 +51,10 @@ A **picture** becomes a loop: set how many seconds it lasts and how much it move
 A **video** starts with its first 12 seconds. Press it under the source to use another part, up to 5 minutes (2 on a phone). Every second is 12 drawings, so a long clip takes long to render: try the look on a few seconds first.
 
 Two looks can share one video: select a person, a colour or anything else, then give the selection or what is behind it a look of its own.
+
+**Size** in the draw tab makes a look finer or bolder: brush width in gouache, tiles in mosaic, stitches in wool, dots in a print. Every look remembers its own.
+
+The paper under the marks is a fresh sheet for every drawing, so it never lies in quite the same place.
 
 Every look remembers its own **hold colours**. Riso and lino keep one set of inks for the whole clip; turn it down for colours that change.
 
