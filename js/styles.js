@@ -7,7 +7,7 @@ import { SAND } from '../engine/look_sand.js'; import { BLEACH } from '../engine
 import { THEATRE } from '../engine/look_theatre.js'; import { TRUCK } from '../engine/look_truck.js'; import { WAX } from '../engine/look_wax.js'; import { EGGSHELL } from '../engine/look_eggshell.js'; import { PETALS } from '../engine/look_petals.js'; import { LIQUID } from '../engine/look_liquid.js'; import { LICHEN } from '../engine/look_lichen.js'; import { FOG } from '../engine/look_fog.js';
 import { CHALK } from '../engine/look_chalk.js'; import { BALLPOINT } from '../engine/look_ballpoint.js'; import { MATCHBOX } from '../engine/look_matchbox.js'; import { COLDWAR } from '../engine/look_coldwar.js'; import { BLACKLIGHT } from '../engine/look_blacklight.js'; import { MOIRE } from '../engine/look_moire.js'; import { BANKNOTE } from '../engine/look_banknote.js';
 import { PLOTTER } from '../engine/look_plotter.js'; import { FAX } from '../engine/look_fax.js'; import { NEON } from '../engine/look_neon.js'; import { KNIT } from '../engine/look_knit.js'; import { MOSAIC } from '../engine/look_mosaic.js'; import { MATCHES } from '../engine/look_matches.js'; import { PETRI } from '../engine/look_petri.js';
-import { BLEED_A, BLEED_B, BLEED_C } from '../engine/look_inkbleed.js'; import { SPRAY_A, SPRAY_B, SPRAY_C } from '../engine/look_spray.js'; import { PHOTO_A, PHOTO_B, PHOTO_C, PHOTO_D } from '../engine/look_photoprint.js';
+import { BLEED_A, BLEED_B, BLEED_C } from '../engine/look_inkbleed.js'; import { SPRAY_A, SPRAY_B, SPRAY_C } from '../engine/look_spray.js'; import { PHOTO_A, PHOTO_B, PHOTO_C, PHOTO_D } from '../engine/look_photoprint.js'; import { PUPPET } from '../engine/look_puppet.js';
 // hold: how many drawings keep their colours when the look is chosen (25 = always). face: this look can draw a face in two ways, and starts with this one ('photo' from the picture, 'drawn' simple features). A fourth item lists the versions of a look, [key, name, style]; the first is the one it starts with
 // the grid is three wide (five on a phone) and every row is a family
 export const STYLES = [
@@ -31,6 +31,7 @@ export const STYLES = [
   ['inkbleed', 'Ink bleed', { ...BLEED_A, hold: 25 }, [['soaked', 'soaked', BLEED_A], ['stamped', 'stamped', BLEED_B], ['one', 'one ink', BLEED_C]]],
   ['spray', 'Spray paint', { ...SPRAY_A, hold: 25 }, [['piece', 'piece', SPRAY_A], ['stencil', 'stencil', SPRAY_B], ['mist', 'mist', SPRAY_C]]],
   ['photoprint', 'Printed photo', { ...PHOTO_A, hold: 25 }, [['comic', 'comic', PHOTO_A], ['magazine', 'magazine', PHOTO_B], ['photocopy', 'photocopy', PHOTO_C], ['poster', 'poster', PHOTO_D]]],
+  ['puppet', 'Felt puppet', { ...PUPPET, hold: 25 }],
 ].map(([id, name, style, kinds]) => ({ id, name, style, kinds: kinds?.map(([key, title, s]) => ({ key, title, style: { ...s, hold: style.hold } })) }));
 export const PALETTES = [
   ['Free', null], ['Night city', ['ink', 'plum', 'navy', 'deepsea', 'teal', 'orange', 'amber', 'yellow', 'coral', 'straw']], ['Summer', ['ink', 'teal', 'sea', 'mint', 'sky', 'coral', 'orange', 'yellow', 'cream', 'paper']], ['Kiss', ['ink', 'plum', 'navy', 'maroon', 'red', 'coral', 'orange', 'amber', 'mint', 'sea', 'cream']],
@@ -40,7 +41,7 @@ export const PALETTES = [
 export const SIZES = {
   pastel: 'stick width', cpencil: 'pencil width', pencil: 'pencil width', charcoal: 'charcoal width', chalk: 'chalk width', ballpoint: 'pen width', marker: 'nib width', gouache: 'brush width', watercolour: 'brush width', ink: 'brush width', drybrush: 'brush width',
   print: 'dot size', lino: 'gouge width', grain: 'grain size', matchbox: 'dot size', coldwar: 'cut width', blacklight: 'line width', ballroom: 'ring width', moire: 'line spacing', banknote: 'line spacing', plotter: 'line spacing', onebit: 'pixel size', fax: 'dot size', scratch: 'scratch width', neon: 'tube width', liquid: 'bubble size',
-  cutout: 'piece size', torn: 'piece size', magazine: 'piece size', clay: 'lump size', stitch: 'stitch size', felt: 'fibre size', knit: 'stitch size', rug: 'knot size', busseat: 'pattern size', boro: 'patch size', truck: 'pattern size', theatre: 'relief size', mosaic: 'tile size', glass: 'pane size', matches: 'match size', eggshell: 'shell size', waxcut: 'layer width', petals: 'petal size', petri: 'colony size', lichen: 'patch size', fog: 'drop size', bleach: 'brush width', sand: 'grain size', inkbleed: 'bleed', spray: 'cap width', photoprint: 'dot size',
+  cutout: 'piece size', torn: 'piece size', magazine: 'piece size', clay: 'lump size', stitch: 'stitch size', felt: 'fibre size', knit: 'stitch size', rug: 'knot size', busseat: 'pattern size', boro: 'patch size', truck: 'pattern size', theatre: 'relief size', mosaic: 'tile size', glass: 'pane size', matches: 'match size', eggshell: 'shell size', waxcut: 'layer width', petals: 'petal size', petri: 'colony size', lichen: 'patch size', fog: 'drop size', bleach: 'brush width', sand: 'grain size', inkbleed: 'bleed', puppet: 'stitch size', spray: 'cap width', photoprint: 'dot size',
 };
 /** The slider runs from -1 (half) through 0 (as made) to 1 (three times). */
 export const sizeAt = (x) => x < 0 ? 2 ** x : 3 ** x;
