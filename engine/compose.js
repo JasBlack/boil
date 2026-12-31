@@ -37,11 +37,11 @@ export function compose(P, job) {
   const paint = (L, slot) => {
     if (!L.style) { P.size(w, h); P.sd = ((L.opt?.seed ?? 1) * .6180339) % 1; const t = P.tex(w, h, { data: frame.image }), pic = P.sway ? P.pass('warpPhoto', P.target('plain'), { ...STILL, uA: t }) : P.pass('copy', P.target('plain'), { uA: t }); gl.deleteTexture(t); return { pic, info: null, warp: null }; }
     const had = slot && P.slots?.[slot]; if (had && L.key && had.key === L.key && had.T === P.T && P.w === w && P.h === h) return had;
-    const same = L.key && P.drawn?.key === L.key && P.w === w && P.h === h, info = same ? P.drawn.info : P.draw(frame, L.style, { ...L.opt, quiet: true }); P.drawn = { key: L.key, info }; if (!slot) return { pic: P.T.out, info, warp: P.lastWarp };
+    const same = L.key && P.drawn?.key === L.key && P.w === w && P.h === h, info = same ? P.drawn.info : P.draw(frame, L.style, { ...L.opt, quiet: true, bare: true }) /* bare: every look fills the whole picture, without a border, sheet edge, curtains or footlights */; P.drawn = { key: L.key, info }; if (!slot) return { pic: P.T.out, info, warp: P.lastWarp };
     return (P.slots ||= {})[slot] = { key: L.key, T: P.T, info, warp: P.lastWarp, pic: P.pass('copy', P.target(slot), { uA: P.T.out }) };
   };
   const plain = sub.mode === 'keep' && back.mode === 'keep' && !job.cut; P.mask = null; if (!job.select || (plain && !job.select.show)) { const a = paint(job.look); P.present(a.pic); return a.info; }
-  const behind = back.mode === 'look' ? back.look : job.look; let inside = sub.mode === 'look' ? sub.look : job.look; if (inside.style && (inside !== behind || back.mode === 'fill')) inside = { ...inside, key: inside.key && inside.key + ' bare', opt: { ...inside.opt, bare: true } }; // a look on the person only leaves out its border, curtains or footlights
+  const behind = back.mode === 'look' ? back.look : job.look, inside = sub.mode === 'look' ? sub.look : job.look;
   const two = sub.mode !== 'fill' && sub.mode !== 'hide' && back.mode !== 'fill' && inside !== behind;
   const B = back.mode === 'fill' && (sub.mode === 'fill' || sub.mode === 'hide') ? null : back.mode === 'fill' ? null : paint(behind, two ? 'lookB' : null), A = sub.mode === 'fill' || sub.mode === 'hide' ? null : inside === behind && B ? B : paint(inside, two ? 'lookA' : null);
   const lead = A || B, info = lead?.info || null; if (!lead) { P.size(w, h); P.sd = ((job.look.opt?.seed ?? 1) * .6180339) % 1; }
