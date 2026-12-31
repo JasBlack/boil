@@ -1,3 +1,4 @@
+import { settle } from './steady.js';
 import { W, H, setSize, frameFor, makeCanvas, clamp, fmtSeconds, fmtBytes, stamp, Cancel, sleep } from './util.js';
 import { isPicture, openPicture, openVideo } from './video-io.js'; import { Clip, Sequence, Analyser, tfAt, tfKey, place, pack, unpack } from './project.js';
 import { Matting } from './matting.js'; import { bytes } from './download.js'; import { initFaces, findFaces } from './faces.js'; import { encodeVideo, exportSupport, saveFile } from './export.js'; import { mixSound } from './sound.js';
@@ -74,6 +75,14 @@ async function analysis(m, q = rank()) {
   inflight.set(k, job); try { return await job; } finally { inflight.delete(k); }
 }
 
+/** The reading of a moment, checked against the drawings round it (steady.js). Kept until more neighbours have been read. */
+async function steadied(m, t, a) {
+  if (m.at.shot.clip.still || !a.regions.some((r) => r.kind === 'leg' || r.kind === 'pants' || r.kind === 'skirt')) return a; const { shot } = m.at, ask = [-2, -1, 1, 2].map((d) => t + d / S.v.dps).filter((q) => q >= 0 && q < S.seq.duration).map(moment).filter((o) => o && o.at.shot === shot && o.key !== m.key);
+  if (exporting && rank()) await Promise.all(ask.filter((o) => o.at.frame > m.at.frame).map((o) => analysis(o))).catch(() => {}); // they are next in line anyway
+  const near = ask.map((o) => shot.clip.an.get(o.key)).filter((b) => b && b.q === a.q && b.w === a.w && b.h === a.h); if (near.length < 2) return a; if (a.calm?.n === near.length) return a.calm.a;
+  const s = settle(await unpack(a.labels), a.regions, await Promise.all(near.map(async (b) => ({ labels: await unpack(b.labels), regions: b.regions }))), a.w, a.h), r = s ? { ...a, labels: await pack(s.labels), regions: s.regions, parts: partsOf(s.labels, s.regions, a.w, a.h), calm: null } : a; a.calm = { n: near.length, a: r }; return r;
+}
+
 // Live preview: a small picture and a fast, rough region finder, so that it keeps up with the clip.
 const LIVE = [480, 416, 352, 288]; let liveStep = 0, quickLast = null;
 const liveSize = () => { const k = Math.min(1, LIVE[liveStep] / Math.max(W, H)); return { w: Math.round(W * k / 2) * 2, h: Math.round(H * k / 2) * 2 }; };
@@ -107,7 +116,7 @@ async function render(P, t, { w = W, h = H, styleId = S.style, plainCut = false,
   const m = moment(t); if (!m) return; const base = S.bypass || (sel.showing && !plainCut) ? null : lookOf(styleId), image = await picture(m, w, h), frame = { w, h, image, labels: null, regions: [], faces: [] };
   const n = Math.floor(t * S.v.dps + 1e-4), seed = S.seed * 1000 + n + S.take * 389; // take: which time round the loop
   const inUse = plainCut ? [base] : looksInUse(), clip = m.at.shot.clip, mk = {}; let common = null; for (const s of inUse) await s?.ready?.(); // the magazine waits for its typefaces, so that the first drawing is like the rest
-  if (inUse.some(Boolean)) { const a = await (fast ? quickAnalysis(m) : analysis(m)), k = w / a.w; frame.labels = up(fast ? a.labels : await unpack(a.labels), a.w, a.h, w, h); frame.regions = a.regions; frame.faces = k === 1 ? a.faces : a.faces.map((f) => f.map(([x, y]) => [x * k, y * k])); if (a.depth) frame.depth = up(await unpack(a.depth), a.w, a.h, w, h); common = { original: S.colours === 'video' ? { vivid: S.v.vivid } : null, seed, wobble: wobbleOf(clip), palette: PALETTES[S.pal][1], bumps: bumps(a.parts.map((p) => ({ ...p, x: p.x * k, y: p.y * k })), S.v.reshape, seed, w, h, wobbleOf(clip)) }; }
+  if (inUse.some(Boolean)) { const a = fast ? await quickAnalysis(m) : await steadied(m, t, await analysis(m)), k = w / a.w; frame.labels = up(fast ? a.labels : await unpack(a.labels), a.w, a.h, w, h); frame.regions = a.regions; frame.faces = k === 1 ? a.faces : a.faces.map((f) => f.map(([x, y]) => [x * k, y * k])); if (a.depth) frame.depth = up(await unpack(a.depth), a.w, a.h, w, h); common = { original: S.colours === 'video' ? { vivid: S.v.vivid } : null, seed, wobble: wobbleOf(clip), palette: PALETTES[S.pal][1], bumps: bumps(a.parts.map((p) => ({ ...p, x: p.x * k, y: p.y * k })), S.v.reshape, seed, w, h, wobbleOf(clip)) }; }
   // A picture comes back to where it began at the end of its loop. While something is being selected it holds still.
   const turn = clip.still && clip.move > 0 && !S.bypass && !sel.showing ? m.at.local / clip.len * 2 * Math.PI : null, sway = turn === null ? null : [Math.cos(turn), Math.sin(turn), clip.move, (clip.id * 13.37) % 97];
   const drift = (p) => turn === null ? n / p * 2 * Math.PI : turn * Math.max(1, Math.round(clip.len * S.v.dps / p)); // a slow circle for looks that flow: once round in about p drawings, and back at its start when a picture loops
