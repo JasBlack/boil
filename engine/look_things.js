@@ -1,5 +1,5 @@
 // Shared by the looks that are built like objects (eggshell lacquer, fogged window, toy theatre): tones per part, directions, distances to the nearest edge, and choices that stay the same from drawing to drawing.
-import { HEAD } from './glsl.js'; import { GROUP } from './colour.js'; import { data } from './look_stitch.js'; export { data };
+import { HEAD } from './glsl.js'; import { GROUP } from './colour.js'; import { data, grow } from './look_stitch.js'; export { data, grow };
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t)), lin = (c) => c.slice(0, 3).map((v) => Math.pow(clamp(v / 255), 2.2)), hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 /** The same number for the same place in every drawing. */
 export const hash = (x, y, s = 0) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); };
