@@ -82,6 +82,6 @@ export const GOUACHE_PRIMA = { ...BASE, go: { ground: R => GROUNDS[R() * 4 | 0],
 export const GOUACHE_POSTER = { ...BASE, round: 2.6, simplify: 1.6, plan: { round: 4, soft: 1.5, melt: 1.35, least: 1.7, levels: 4 }, go: { ground: R => GROUNDS[R() * 4 | 0], mix: { gap: 12, chalk: .05 }, flat: 1, thin: .8, clip: 5, drag: .7, body: .5, streak: .1, relief: .3 } };
 const TONED = [[176, 146, 112], [160, 150, 138], [128, 134, 140], [190, 150, 118]];
 /** study on toned paper: pencil lines, dry strokes, the paper left where it already has the right value */
-export const GOUACHE_DRY = { ...BASE, plan: { soft: 1.2, melt: 1.1, least: 1.3 }, go: { leave: 13, ground: R => TONED[R() * 4 | 0], mix: { gap: 13, chalk: .06, skin: .72, night: .62 }, sketch: [58, 46, 48], vignette: 40, fit: 1.35, form: .4, body: .5, streak: .14, relief: .3,
+export const GOUACHE_DRY = { ...BASE, plan: { soft: 1.2, melt: 1.1, least: 1.3 }, go: { leave: 13, ground: R => TONED[R() * 4 | 0], mix: { gap: 13, chalk: .06, skin: .72, night: .62 }, sketch: [58, 46, 48], vignette: 0, fit: 1.35, form: .4, body: .5, streak: .14, relief: .3,
   back: [{ w: 20, len: 7, step: 1.15, err: 26, vary: .08, dry: [1, .5, .95] }, { w: 8, len: 6, step: 1.5, err: 60, vary: .1, dry: [1, .4, .9] }],
   fig: [{ w: 10, len: 6, step: .95, err: 28, vary: .05, dry: [1, .3, .8] }, { w: 5, len: 6, step: 1, err: 40, vary: .06, dry: [.8, .3, .8] }, { w: 2.3, len: 7, step: 1.1, err: 55, vary: .06, dry: [.5, .2, .6] }, { w: 1.2, len: 7, step: 1.5, err: 75, vary: .05 }] } };
