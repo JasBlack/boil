@@ -1,8 +1,8 @@
 export const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
-uniform vec2 uR; uniform float uS; uniform float uSeed; uniform float uBig; uniform vec4 uGround;
+uniform vec2 uR; uniform float uS; uniform float uSeed; uniform float uBig; uniform vec4 uSheetAt;
 // Where a point of the picture lies on the paper (units of 720). Every drawing is made on a fresh sheet, never laid down in quite the same place: ruled lines, weave, stains and grain that belong to the paper are looked up here.
-vec2 onSheet(vec2 q){ vec2 c=uR/uS*.5; q-=c; return vec2(q.x-uGround.w*q.y,q.y+uGround.w*q.x)+c+uGround.xy; }
+vec2 onSheet(vec2 q){ vec2 c=uR/uS*.5; q-=c; return vec2(q.x-uSheetAt.w*q.y,q.y+uSheetAt.w*q.x)+c+uSheetAt.xy; }
 float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 vec3 h3(vec2 p){ vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973)); q+=dot(q,q.yxz+33.33); return fract((q.xxy+q.yzz)*q.zyx); }
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
